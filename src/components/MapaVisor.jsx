@@ -12,20 +12,20 @@ L.Icon.Default.mergeOptions({
   shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
 })
 
-function AjustarVista({ sucursales }) {
+function AjustarVista({ ubicaciones }) {
   const map = useMap()
   useEffect(() => {
-    if (sucursales.length > 0) {
-      const bounds = sucursales.map(s => [parseFloat(s.latitud), parseFloat(s.longitud)])
+    if (ubicaciones.length > 0) {
+      const bounds = ubicaciones.map(s => [parseFloat(s.latitud), parseFloat(s.longitud)])
       map.fitBounds(bounds, { padding: [40, 40] })
     }
-  }, [sucursales, map])
+  }, [ubicaciones, map])
   return null
 }
 
 export default function MapaVisor() {
   const [emprendimientos, setEmprendimientos] = useState([])
-  const [sucursales, setSucursales]           = useState([])
+  const [ubicaciones, setUbicaciones]           = useState([])
   const [cargando, setCargando]               = useState(true)
 
   useEffect(() => {
@@ -33,9 +33,9 @@ export default function MapaVisor() {
       .then(({ data }) => {
         setEmprendimientos(data)
         const todas = data.flatMap(emp =>
-          emp.sucursales.map(s => ({ ...s, nombre_emp: emp.nombre }))
+          emp.ubicaciones.map(s => ({ ...s, nombre_emp: emp.nombre_emprendimiento }))
         )
-        setSucursales(todas)
+        setUbicaciones(todas)
       })
       .finally(() => setCargando(false))
   }, [])
@@ -57,7 +57,7 @@ export default function MapaVisor() {
           Visor de Emprendimientos — Provincia Bolívar
         </span>
         <span style={{ fontSize: 13, color: '#94a3b8' }}>
-          {cargando ? 'Cargando...' : `${emprendimientos.length} emprendimientos · ${sucursales.length} ubicaciones`}
+          {cargando ? 'Cargando...' : `${emprendimientos.length} emprendimientos · ${ubicaciones.length} ubicaciones`}
         </span>
       </div>
 
@@ -106,7 +106,7 @@ export default function MapaVisor() {
 
         </LayersControl>
 
-        {sucursales.map(s => (
+        {ubicaciones.map(s => (
           <Marker
             key={s.id_sucursal}
             position={[parseFloat(s.latitud), parseFloat(s.longitud)]}
@@ -119,7 +119,7 @@ export default function MapaVisor() {
           </Marker>
         ))}
 
-        {sucursales.length > 0 && <AjustarVista sucursales={sucursales} />}
+        {ubicaciones.length > 0 && <AjustarVista ubicaciones={ubicaciones} />}
       </MapContainer>
     </div>
   )

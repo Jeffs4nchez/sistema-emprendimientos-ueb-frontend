@@ -16,7 +16,7 @@ export default function Home() {
       ) : (
         <ul>
           {emprendimientos.map(emp => (
-            <li key={emp.id_emprendimiento}>{emp.nombre}</li>
+            <li key={emp.id_emprendimiento}>{emp.nombre_emprendimiento}</li>
           ))}
         </ul>
       )}
