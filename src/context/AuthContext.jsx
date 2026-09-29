@@ -5,18 +5,14 @@ const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
   const [user, setUser]       = useState(null)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(() => Boolean(localStorage.getItem('token')))
 
   useEffect(() => {
-    const token = localStorage.getItem('token')
-    if (token) {
-      api.get('/me')
-        .then(({ data }) => setUser(data))
-        .catch(() => localStorage.removeItem('token'))
-        .finally(() => setLoading(false))
-    } else {
-      setLoading(false)
-    }
+    if (!localStorage.getItem('token')) return
+    api.get('/me')
+      .then(({ data }) => setUser(data))
+      .catch(() => localStorage.removeItem('token'))
+      .finally(() => setLoading(false))
   }, [])
 
   const login = async (email, password) => {
@@ -26,9 +22,12 @@ export function AuthProvider({ children }) {
   }
 
   const logout = async () => {
-    await api.post('/logout')
-    localStorage.removeItem('token')
-    setUser(null)
+    try {
+      await api.post('/logout')
+    } finally {
+      localStorage.removeItem('token')
+      setUser(null)
+    }
   }
 
   return (
@@ -38,4 +37,5 @@ export function AuthProvider({ children }) {
   )
 }
 
+// eslint-disable-next-line react/only-export-components
 export const useAuth = () => useContext(AuthContext)
