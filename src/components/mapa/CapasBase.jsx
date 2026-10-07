@@ -20,6 +20,10 @@ export const iconoResaltado = L.divIcon({
 
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services'
 
+// En la provincia Bolívar, Esri solo tiene fotos hasta el nivel 18; en el 19 devuelve
+// «Map data not yet available». Con maxNativeZoom, Leaflet amplía la foto del 18.
+const ZOOM_SATELITE = 18
+
 export default function CapasBase() {
   return (
     <LayersControl position="topright">
@@ -28,21 +32,24 @@ export default function CapasBase() {
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19} />
       </LayersControl.BaseLayer>
       <LayersControl.BaseLayer name="Satélite (Esri)">
-        <TileLayer attribution="&copy; Esri" url={`${ESRI}/World_Imagery/MapServer/tile/{z}/{y}/{x}`} maxZoom={19} />
+        <TileLayer attribution="&copy; Esri" url={`${ESRI}/World_Imagery/MapServer/tile/{z}/{y}/{x}`}
+          maxZoom={19} maxNativeZoom={ZOOM_SATELITE} />
       </LayersControl.BaseLayer>
       <LayersControl.BaseLayer name="Satélite + nombres">
         <LayerGroup>
-          <TileLayer attribution="&copy; Esri" url={`${ESRI}/World_Imagery/MapServer/tile/{z}/{y}/{x}`} maxZoom={19} />
-          <TileLayer url={`${ESRI}/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}`} maxZoom={19} />
+          <TileLayer attribution="&copy; Esri" url={`${ESRI}/World_Imagery/MapServer/tile/{z}/{y}/{x}`}
+            maxZoom={19} maxNativeZoom={ZOOM_SATELITE} />
+          <TileLayer url={`${ESRI}/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}`}
+            maxZoom={19} maxNativeZoom={ZOOM_SATELITE} />
         </LayerGroup>
       </LayersControl.BaseLayer>
       <LayersControl.BaseLayer name="Mapa claro (CartoDB)">
         <TileLayer attribution='&copy; <a href="https://carto.com">CARTO</a>'
-          url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png" />
+          url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png" maxZoom={19} />
       </LayersControl.BaseLayer>
       <LayersControl.BaseLayer name="Mapa oscuro (CartoDB)">
         <TileLayer attribution='&copy; <a href="https://carto.com">CARTO</a>'
-          url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png" />
+          url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png" maxZoom={19} />
       </LayersControl.BaseLayer>
     </LayersControl>
   )
