@@ -42,8 +42,7 @@ export default function Dashboard() {
     })
     const faltantes = (e) => [
       !e.ubicaciones?.length && 'ubicación',
-      !e.id_actividad && 'CIIU',
-      !e.id_tipo_negocio && 'tipo de negocio',
+      !e.id_actividad && 'tipo de negocio (CIIU)',
       !e.id_propietario && 'propietario',
       !e.productos?.length && 'productos',
     ].filter(Boolean)

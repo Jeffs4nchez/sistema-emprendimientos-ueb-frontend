@@ -8,8 +8,14 @@ import { camposProducto } from '../../../pages/admin/Productos'
 import { AreaTexto, Boton, Campo, Casilla, Entrada, Modal, Selector, Tarjeta } from '../../ui'
 import CamposFormulario, { limpiarVacios } from '../CamposFormulario'
 
-const CAMPOS = ['nombre_emprendimiento', 'descripcion', 'id_parroquia', 'id_propietario', 'id_actividad', 'id_tipo_negocio',
-  'fecha_inicio', 'personeria_juridica', 'num_trabajadores', 'celular', 'direccion']
+const CAMPOS = ['nombre_emprendimiento', 'descripcion', 'id_parroquia', 'id_propietario', 'id_actividad',
+  'forma_organizacion', 'tipo_produccion', 'canal_comercializacion', 'fecha_inicio', 'personeria_juridica', 'num_trabajadores', 'celular', 'direccion']
+
+// Misma lista que Emprendimiento::TIPOS_PRODUCCION / CANALES_COMERCIALIZACION / FORMAS_ORGANIZACION (backend).
+const TIPOS_PRODUCCION = ['Artesanal', 'Semi-industrial', 'Industrial']
+const CANALES_COMERCIALIZACION = ['Venta directa', 'Tienda propia', 'Ferias', 'Intermediarios', 'Redes sociales / internet']
+const FORMAS_ORGANIZACION = ['Familiar', 'Individual', 'Asociativo', 'Cooperativo', 'Microempresa', 'Pequeña empresa', 'Comunitario']
+const opciones = (lista) => lista.map((x) => ({ value: x, label: x }))
 
 function valoresIniciales(emp) {
   const v = Object.fromEntries(CAMPOS.map((c) => [c, emp[c] ?? '']))
@@ -48,7 +54,6 @@ export default function FormDatos({ emprendimiento, onGuardado }) {
 
   const { datos: cantones } = useCatalogo('/cantones')
   const { datos: parroquias } = useCatalogo('/parroquias')
-  const { datos: tipos } = useCatalogo('/tipos-negocio')
   const { datos: categorias } = useCatalogo('/categorias-producto')
   const propietarios = useCatalogo('/admin/propietarios')
   const productos = useCatalogo('/admin/productos')
@@ -158,8 +163,8 @@ export default function FormDatos({ emprendimiento, onGuardado }) {
 
       <Tarjeta titulo="Clasificación económica">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Campo etiqueta="Actividad económica (CIIU)" error={errores.id_actividad} className="sm:col-span-2"
-            ayuda="Elija la clase más específica. Si no aparece, elija la división o agréguela en Catálogos → Actividades CIIU.">
+          <Campo etiqueta="Tipo de negocio (CIIU)" error={errores.id_actividad} className="sm:col-span-2"
+            ayuda="Elija la clase más específica. Si no aparece, elija la división o agréguela en Catálogos → Tipos de negocio.">
             <select value={v.id_actividad} onChange={cambiar('id_actividad')} className={`campo ${errores.id_actividad ? 'campo-error' : ''}`}>
               <option value="">— Sin clasificar —</option>
               {ciiu.map(({ division, clases }) => (
@@ -170,9 +175,15 @@ export default function FormDatos({ emprendimiento, onGuardado }) {
               ))}
             </select>
           </Campo>
-          <Campo etiqueta="Tipo de negocio" error={errores.id_tipo_negocio}>
-            <Selector value={v.id_tipo_negocio} onChange={cambiar('id_tipo_negocio')}
-              opciones={tipos.map((t) => ({ value: t.id_tipo_negocio, label: t.nombre }))} />
+          <Campo etiqueta="Forma de organización" error={errores.forma_organizacion}>
+            <Selector value={v.forma_organizacion} onChange={cambiar('forma_organizacion')} opciones={opciones(FORMAS_ORGANIZACION)} />
+          </Campo>
+          <Campo etiqueta="Tipo de producción" error={errores.tipo_produccion}>
+            <Selector value={v.tipo_produccion} onChange={cambiar('tipo_produccion')} opciones={opciones(TIPOS_PRODUCCION)} />
+          </Campo>
+          <Campo etiqueta="Canal de comercialización" error={errores.canal_comercializacion}>
+            <Selector value={v.canal_comercializacion} onChange={cambiar('canal_comercializacion')}
+              opciones={opciones(CANALES_COMERCIALIZACION)} />
           </Campo>
           <Campo etiqueta="Personería jurídica" error={errores.personeria_juridica}>
             <Selector value={v.personeria_juridica} onChange={cambiar('personeria_juridica')}

@@ -1,4 +1,4 @@
-import { MapPin, Pencil, Plus, Search, Store, Trash2 } from 'lucide-react'
+import { FileSpreadsheet, MapPin, Pencil, Plus, Search, Store, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api, { mensajeError } from '../../api/axios'
@@ -49,7 +49,10 @@ export default function Emprendimientos() {
     <>
       <EncabezadoPagina titulo="Emprendimientos"
         descripcion="Registro de emprendimientos manufactureros de la provincia Bolívar."
-        acciones={<Link to="/admin/emprendimientos/nuevo"><Boton icono={Plus}>Nuevo emprendimiento</Boton></Link>} />
+        acciones={<>
+          <Link to="/admin/emprendimientos/importar"><Boton variante="secundario" icono={FileSpreadsheet}>Importar desde Excel</Boton></Link>
+          <Link to="/admin/emprendimientos/nuevo"><Boton icono={Plus}>Nuevo emprendimiento</Boton></Link>
+        </>} />
 
       <div className="rounded-lg border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 p-4">
@@ -79,8 +82,8 @@ export default function Emprendimientos() {
                 <tr>
                   <th className="px-4 py-3">Emprendimiento</th>
                   <th className="px-4 py-3">Ubicación</th>
-                  <th className="px-4 py-3">CIIU</th>
-                  <th className="px-4 py-3">Tipo</th>
+                  <th className="px-4 py-3">Tipo de negocio</th>
+                  <th className="px-4 py-3">Organización</th>
                   <th className="px-4 py-3">Propietario</th>
                   <th className="px-4 py-3">Estado</th>
                   <th className="px-4 py-3 text-right">Acciones</th>
@@ -107,7 +110,7 @@ export default function Emprendimientos() {
                       </p>
                     </td>
                     <td className="px-4 py-3 font-mono text-xs" title={e.actividad?.nombre}>{e.actividad?.codigo_ciiu ?? '—'}</td>
-                    <td className="px-4 py-3">{e.tipo_negocio?.nombre ?? '—'}</td>
+                    <td className="px-4 py-3">{e.forma_organizacion ?? '—'}</td>
                     <td className="px-4 py-3">{e.propietario ? `${e.propietario.nombres} ${e.propietario.apellidos}` : '—'}</td>
                     <td className="px-4 py-3">
                       {e.estado ? <Insignia color="verde">Activo</Insignia> : <Insignia>Inactivo</Insignia>}

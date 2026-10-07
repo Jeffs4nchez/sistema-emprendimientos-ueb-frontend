@@ -31,6 +31,15 @@ export function subirArchivo(url, campo, archivo) {
   return api.post(url, datos, { headers: { 'Content-Type': 'multipart/form-data' } })
 }
 
+/** Descarga un archivo protegido (con el token de sesión) y lo guarda con el nombre que envía el servidor. */
+export async function descargar(url, params = {}, nombrePorDefecto = 'archivo') {
+  const { data, headers } = await api.get(url, { params, responseType: 'blob' })
+  const nombre = /filename="?([^";]+)/.exec(headers['content-disposition'] ?? '')?.[1] ?? nombrePorDefecto
+  const enlace = URL.createObjectURL(data)
+  Object.assign(document.createElement('a'), { href: enlace, download: nombre }).click()
+  URL.revokeObjectURL(enlace)
+}
+
 /** URL pública de un archivo guardado en storage/app/public. */
 export function urlArchivo(ruta) {
   const base = import.meta.env.VITE_STORAGE_URL ?? '/storage'

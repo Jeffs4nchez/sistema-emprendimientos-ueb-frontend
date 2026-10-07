@@ -19,10 +19,12 @@ import CamposFormulario, { limpiarVacios } from './CamposFormulario'
  * @param {Function} p.etiqueta   (fila) => texto para el mensaje de confirmación
  * @param {Function} p.alCargar   (filas) => void, para recalcular opciones dependientes
  * @param {boolean} p.femenino    Concordancia: «Nueva parroquia», «creada», «eliminada»
+ * @param {Function} p.accionesFila (fila) => botones extra junto a Editar / Eliminar
+ * @param {number} p.refrescar    Cambiarlo vuelve a cargar la lista
  */
 export default function PaginaCrud({
   titulo, singular, descripcion, endpoint, idKey, columnas, campos, inicial = {}, buscarEn = ['nombre'],
-  etiqueta = (f) => f.nombre, icono, alCargar, filtros, femenino = false,
+  etiqueta = (f) => f.nombre, icono, alCargar, filtros, femenino = false, accionesFila, refrescar,
 }) {
   const avisar = useAvisos()
   const o = femenino ? 'a' : 'o'
@@ -47,7 +49,7 @@ export default function PaginaCrud({
     }
   }, [endpoint, avisar, alCargar])
 
-  useEffect(() => { cargar() }, [cargar])
+  useEffect(() => { cargar() }, [cargar, refrescar])
 
   const visibles = useMemo(() => {
     if (!filas) return []
@@ -131,6 +133,7 @@ export default function PaginaCrud({
                       <td key={c.titulo} className={`px-4 py-3 ${c.clase ?? ''}`}>{c.render ? c.render(f) : f[c.campo]}</td>
                     ))}
                     <td className="px-4 py-2 text-right whitespace-nowrap">
+                      {accionesFila?.(f)}
                       <button onClick={() => abrir(f)} title="Editar"
                         className="rounded p-1.5 text-slate-500 hover:bg-marca-50 hover:text-marca-700"><Pencil className="size-4" /></button>
                       <button onClick={() => setEliminando(f)} title="Eliminar"

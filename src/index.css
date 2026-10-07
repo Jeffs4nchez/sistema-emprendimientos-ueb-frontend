@@ -1,12 +1,24 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  /* Colores del logo UEB (sitio público) */
+  --color-ueb-50: #f2f5f9;
+  --color-ueb-100: #e3e9f1;
+  --color-ueb-700: #13386a;
+  --color-ueb-800: #0a2a52;
+  --color-ueb-900: #001d3f;
+  --color-ueb-rojo: #d6341b;
   --color-marca-50: #eff6ff;
   --color-marca-100: #dbeafe;
   --color-marca-600: #1f4e79;
   --color-marca-700: #173c5e;
   --color-marca-800: #0f2a43;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 html, body, #root {

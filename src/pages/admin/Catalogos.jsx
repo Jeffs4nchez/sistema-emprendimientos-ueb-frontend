@@ -1,6 +1,7 @@
-// Páginas de catálogos: cantones, parroquias, actividades CIIU, tipos de negocio y categorías.
-import { Briefcase, Factory, Map, MapPinned, Tags } from 'lucide-react'
+// Páginas de catálogos: cantones, parroquias, tipos de negocio (CIIU) y categorías.
+import { Factory, Images, Map, MapPinned, Tags } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import FotosParroquia from '../../components/admin/FotosParroquia'
 import PaginaCrud from '../../components/admin/PaginaCrud'
 import { Insignia, Selector } from '../../components/ui'
 import useCatalogo from '../../hooks/useCatalogo'
@@ -24,6 +25,8 @@ export function Cantones() {
 export function Parroquias() {
   const { datos: cantones } = useCatalogo('/cantones')
   const [canton, setCanton] = useState('')
+  const [fotos, setFotos] = useState(null)        // parroquia con el panel de fotos abierto
+  const [refrescar, setRefrescar] = useState(0)
   const opcionesCanton = cantones.map((c) => ({ value: c.id_canton, label: c.nombre }))
 
   const filtros = useMemo(() => ({
@@ -33,13 +36,23 @@ export function Parroquias() {
   }), [canton, opcionesCanton])
 
   return (
+    <>
     <PaginaCrud titulo="Parroquias" singular="Parroquia" femenino icono={MapPinned} endpoint="/admin/parroquias" idKey="id_parroquia"
-      descripcion="Parroquias urbanas y rurales de cada cantón (sirve para el indicador urbano/rural)."
-      filtros={filtros}
+      descripcion="Parroquias urbanas y rurales de cada cantón (sirve para el indicador urbano/rural). Sus fotos forman el collage de la página de inicio."
+      filtros={filtros} refrescar={refrescar}
+      accionesFila={(f) => (
+        <button onClick={() => setFotos(f)} title="Fotos de la parroquia"
+          className="rounded p-1.5 text-slate-500 hover:bg-marca-50 hover:text-marca-700"><Images className="size-4" /></button>
+      )}
       columnas={[
         { campo: 'nombre', titulo: 'Parroquia', clase: 'font-medium' },
         { titulo: 'Cantón', render: (f) => f.canton?.nombre },
         { titulo: 'Tipo', render: (f) => <Insignia color={f.tipo === 'urbana' ? 'azul' : 'ambar'}>{f.tipo === 'urbana' ? 'Urbana' : 'Rural'}</Insignia> },
+        { titulo: 'Fotos', render: (f) => (
+          <button onClick={() => setFotos(f)} className="text-marca-700 hover:underline">
+            {f.imagenes?.length ? `${f.imagenes.length} foto${f.imagenes.length > 1 ? 's' : ''}` : 'Agregar'}
+          </button>
+        ) },
       ]}
       campos={[
         { nombre: 'nombre', etiqueta: 'Nombre', requerido: true, max: 100 },
@@ -48,13 +61,16 @@ export function Parroquias() {
           opciones: [{ value: 'urbana', label: 'Urbana' }, { value: 'rural', label: 'Rural' }] },
       ]}
       inicial={{ tipo: 'rural', id_canton: canton }} />
+    {fotos && <FotosParroquia parroquia={fotos} onCerrar={() => setFotos(null)} onCambio={() => setRefrescar((n) => n + 1)} />}
+    </>
   )
 }
 
 const NIVELES = { seccion: 'Sección', division: 'División', grupo: 'Grupo', clase: 'Clase' }
 const SANGRIA = { seccion: '', division: 'pl-4', grupo: 'pl-8', clase: 'pl-12' }
 
-export function Actividades() {
+/** Tipos de negocio = actividades económicas de la CIIU Rev. 4 (pedido del grupo, 2026-09-30). */
+export function TiposNegocio() {
   const { datos: actividades, recargar } = useCatalogo('/actividades')
   const [nivel, setNivel] = useState('')
   const porId = useMemo(() => Object.fromEntries(actividades.map((a) => [a.id_actividad, a])), [actividades])
@@ -66,9 +82,9 @@ export function Actividades() {
   }), [nivel])
 
   return (
-    <PaginaCrud titulo="Actividades económicas (CIIU)" singular="Actividad" femenino icono={Factory}
+    <PaginaCrud titulo="Tipos de negocio (CIIU)" singular="Tipo de negocio" icono={Factory}
       endpoint="/admin/actividades" idKey="id_actividad" buscarEn={['codigo_ciiu', 'nombre']}
-      descripcion="Clasificación CIIU Rev. 4 del INEC: Sección → División → Grupo → Clase."
+      descripcion="Actividades económicas de la CIIU Rev. 4 del INEC: Sección → División → Grupo → Clase."
       filtros={filtros} alCargar={recargar}
       etiqueta={(f) => `${f.codigo_ciiu} ${f.nombre}`}
       columnas={[
@@ -86,25 +102,9 @@ export function Actividades() {
           ayuda: 'Obligatorio salvo para una sección.',
           opciones: actividades.filter((a) => a.nivel !== 'clase')
             .map((a) => ({ value: a.id_actividad, label: `${a.codigo_ciiu} — ${a.nombre}` })) },
-        { nombre: 'estado', etiqueta: 'Activa', tipo: 'checkbox' },
+        { nombre: 'estado', etiqueta: 'Activo', tipo: 'checkbox' },
       ]}
       inicial={{ estado: true, nivel: 'clase' }} />
-  )
-}
-
-export function TiposNegocio() {
-  return (
-    <PaginaCrud titulo="Tipos de negocio" singular="Tipo de negocio" icono={Briefcase}
-      endpoint="/admin/tipos-negocio" idKey="id_tipo_negocio"
-      descripcion="Familiar, individual, asociativo, cooperativo, etc."
-      columnas={[
-        { campo: 'nombre', titulo: 'Nombre', clase: 'font-medium' },
-        { campo: 'descripcion', titulo: 'Descripción', clase: 'text-slate-600' },
-      ]}
-      campos={[
-        { nombre: 'nombre', etiqueta: 'Nombre', requerido: true, ancho: 'completo', max: 100 },
-        { nombre: 'descripcion', etiqueta: 'Descripción', ancho: 'completo', max: 255 },
-      ]} />
   )
 }
 

@@ -1,5 +1,5 @@
 import {
-  Briefcase, ExternalLink, Factory, LayoutDashboard, LogOut, Map, MapPinned, Menu, Package, Store, Tags, Users, X,
+  BarChart3, ExternalLink, Factory, LayoutDashboard, LogOut, Map, MapPinned, Menu, Package, Store, Tags, Users, X,
 } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
@@ -9,12 +9,12 @@ const MENU = [
   { a: '/admin', texto: 'Inicio', icono: LayoutDashboard, exacto: true },
   { a: '/admin/emprendimientos', texto: 'Emprendimientos', icono: Store },
   { a: '/admin/propietarios', texto: 'Propietarios', icono: Users },
-  { a: '/admin/productos', texto: 'Productos', icono: Package },
+  { a: '/admin/reportes', texto: 'Reportes', icono: BarChart3 },
   { seccion: 'Catálogos' },
   { a: '/admin/cantones', texto: 'Cantones', icono: Map },
   { a: '/admin/parroquias', texto: 'Parroquias', icono: MapPinned },
-  { a: '/admin/actividades', texto: 'Actividades CIIU', icono: Factory },
-  { a: '/admin/tipos-negocio', texto: 'Tipos de negocio', icono: Briefcase },
+  { a: '/admin/tipos-negocio', texto: 'Tipos de negocio', icono: Factory },
+  { a: '/admin/productos', texto: 'Productos', icono: Package },
   { a: '/admin/categorias', texto: 'Categorías de producto', icono: Tags },
 ]
 

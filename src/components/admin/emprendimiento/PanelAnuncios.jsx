@@ -190,7 +190,7 @@ function Anuncio({ anuncio, idEmp, onCambio, onEliminar }) {
       </div>
 
       <footer className="flex items-center gap-4 border-t border-slate-100 px-5 py-2.5 text-sm text-slate-500">
-        <span className="flex items-center gap-1"><Heart className="size-4" /> {anuncio.likes?.length ?? 0}</span>
+        <span className="flex items-center gap-1"><Heart className="size-4" /> {anuncio.likes_count ?? 0}</span>
         <button onClick={verComentarios} className="flex items-center gap-1 hover:text-marca-700">
           <MessageSquare className="size-4" /> {comentarios ? 'Ocultar comentarios' : 'Ver comentarios'}
         </button>
