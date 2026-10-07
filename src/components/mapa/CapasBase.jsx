@@ -24,6 +24,8 @@ const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services'
 // En la provincia Bolívar, Esri solo tiene fotos hasta el nivel 18; en el 19 devuelve
 // «Map data not yet available». Con maxNativeZoom, Leaflet amplía la foto del 18.
 const ZOOM_SATELITE = 18
+// En algunas zonas rurales tampoco hay fotos en niveles menores: debajo va una capa del nivel 13.
+const ZOOM_RELLENO = 13
 
 // Miniaturas: una tesela de Guaranda (zoom 13) de cada capa.
 const CAPAS = {
@@ -84,7 +86,10 @@ export default function CapasBase() {
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19} />
       ) : (
         <LayerGroup key="satelite">
-          <TileLayer attribution="&copy; Esri" url={`${ESRI}/World_Imagery/MapServer/tile/{z}/{y}/{x}`}
+          {/* Relleno de baja resolución: se ve donde Esri no tiene foto detallada */}
+          <TileLayer url={`${ESRI}/World_Imagery/MapServer/tile/{z}/{y}/{x}`} maxZoom={19} maxNativeZoom={ZOOM_RELLENO} />
+          {/* blankTile=false: si falta la foto, Esri responde 404 en vez de «Map data not yet available» */}
+          <TileLayer attribution="&copy; Esri" url={`${ESRI}/World_Imagery/MapServer/tile/{z}/{y}/{x}?blankTile=false`}
             maxZoom={19} maxNativeZoom={ZOOM_SATELITE} />
           <TileLayer url={`${ESRI}/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}`}
             maxZoom={19} maxNativeZoom={ZOOM_SATELITE} />
