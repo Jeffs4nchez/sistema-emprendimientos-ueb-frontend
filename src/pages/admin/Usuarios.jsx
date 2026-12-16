@@ -104,7 +104,9 @@ export default function Usuarios() {
                     <td className="hidden px-5 py-3 text-slate-500 md:table-cell">{fecha(u.created_at)}</td>
                     <td className="px-5 py-3">
                       <div className="flex justify-end gap-1">
-                        <Boton variante="fantasma" icono={Pencil} onClick={() => abrir(u)} aria-label={`Editar a ${u.name}`} title="Editar" />
+                        <Boton variante="fantasma" icono={Pencil} onClick={() => abrir(u)} aria-label={`Editar a ${u.name}`}
+                          className="disabled:text-slate-300 disabled:hover:bg-transparent" disabled={u.principal}
+                          title={u.principal ? 'El usuario principal no se puede editar' : 'Editar'} />
                         <Boton variante="fantasma" icono={Trash2} className="text-red-600 hover:bg-red-50 disabled:text-slate-300 disabled:hover:bg-transparent" disabled={esYo(u) || u.principal}
                           onClick={() => setBorrar(u)} aria-label={`Borrar a ${u.name}`}
                           title={u.principal ? 'El usuario principal no se puede borrar' : esYo(u) ? 'No puede borrar su propio usuario' : 'Borrar'} />
