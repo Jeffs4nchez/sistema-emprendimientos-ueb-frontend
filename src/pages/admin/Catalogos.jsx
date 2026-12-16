@@ -38,7 +38,7 @@ export function Parroquias() {
   return (
     <>
     <PaginaCrud titulo="Parroquias" singular="Parroquia" femenino icono={MapPinned} endpoint="/admin/parroquias" idKey="id_parroquia"
-      descripcion="Parroquias urbanas y rurales de cada cantón (sirve para el indicador urbano/rural). Sus fotos forman el collage de la página de inicio."
+      descripcion="Parroquias urbanas y rurales de cada cantón (sirve para el indicador urbano/rural). Sus fotos son las que pasan en el carrusel del inicio de la página pública."
       filtros={filtros} refrescar={refrescar}
       accionesFila={(f) => (
         <button onClick={() => setFotos(f)} title="Fotos de la parroquia"
@@ -88,7 +88,7 @@ export function TiposNegocio() {
       filtros={filtros} alCargar={recargar}
       etiqueta={(f) => `${f.codigo_ciiu} ${f.nombre}`}
       columnas={[
-        { campo: 'codigo_ciiu', titulo: 'Código', clase: 'font-mono font-medium whitespace-nowrap' },
+        { campo: 'codigo_ciiu', titulo: 'Código CIIU', clase: 'font-mono font-medium whitespace-nowrap' },
         { titulo: 'Nombre', render: (f) => <span className={SANGRIA[f.nivel]}>{f.nombre}</span> },
         { titulo: 'Nivel', render: (f) => <Insignia color={f.nivel === 'clase' ? 'azul' : 'gris'}>{NIVELES[f.nivel]}</Insignia> },
         { titulo: 'Pertenece a', render: (f) => porId[f.id_padre]?.codigo_ciiu ?? '—', clase: 'font-mono text-slate-500' },

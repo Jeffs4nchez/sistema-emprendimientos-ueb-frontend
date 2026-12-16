@@ -9,7 +9,7 @@ export function camposProducto(categorias) {
     { nombre: 'nombre', etiqueta: 'Nombre', requerido: true, max: 150 },
     { nombre: 'id_categoria', etiqueta: 'Categoría', tipo: 'select',
       opciones: categorias.map((c) => ({ value: c.id_categoria, label: c.nombre })) },
-    { nombre: 'codigo_producto', etiqueta: 'Código', max: 30, ayuda: 'Opcional' },
+    { nombre: 'codigo_producto', etiqueta: 'Código CIIU', max: 30, ayuda: 'Opcional. Ej.: C1050' },
     { nombre: 'estado', etiqueta: 'Activo', tipo: 'checkbox' },
     { nombre: 'descripcion', etiqueta: 'Descripción', tipo: 'textarea' },
   ]
@@ -33,7 +33,7 @@ export default function Productos() {
       columnas={[
         { campo: 'nombre', titulo: 'Producto', clase: 'font-medium' },
         { titulo: 'Categoría', render: (f) => f.categoria?.nombre ?? '—' },
-        { campo: 'codigo_producto', titulo: 'Código', clase: 'font-mono text-slate-500' },
+        { campo: 'codigo_producto', titulo: 'Código CIIU', clase: 'font-mono text-slate-500' },
         { titulo: 'Estado', render: (f) => f.estado ? <Insignia color="verde">Activo</Insignia> : <Insignia>Inactivo</Insignia> },
       ]}
       campos={camposProducto(categorias)}

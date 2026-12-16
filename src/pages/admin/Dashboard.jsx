@@ -1,4 +1,4 @@
-import { AlertCircle, MapPin, Package, Plus, Store, Users } from 'lucide-react'
+import { AlertCircle, Plus } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api, { mensajeError } from '../../api/axios'
@@ -7,18 +7,19 @@ import { Boton, Cargando, EncabezadoPagina, Tarjeta } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
 import { useAvisos } from '../../context/Avisos'
 
-function Indicador({ icono: Icono, titulo, valor, detalle, color }) {
+/** Una cifra de la franja de resumen: número y lo que significa, en la misma línea de lectura. */
+function Indicador({ titulo, valor, detalle, aviso, a }) {
   return (
-    <div className="flex items-center gap-4 rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-      <div className={`rounded-lg p-3 ${color}`}><Icono className="size-6" /></div>
-      <div>
-        <p className="text-sm text-slate-500">{titulo}</p>
-        <p className="text-2xl font-semibold text-slate-900">{valor}</p>
-        {detalle && <p className="text-xs text-slate-500">{detalle}</p>}
-      </div>
-    </div>
+    <Link to={a}
+      className="group flex flex-col bg-white px-5 py-4 outline-none transition-colors hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ueb-700">
+      <span className="text-sm text-slate-600 group-hover:text-ueb-900 group-hover:underline">{titulo}</span>
+      <span className="mt-1 text-3xl font-semibold text-slate-900 tabular-nums">{valor}</span>
+      {detalle && <span className={`mt-0.5 text-sm ${aviso ? 'font-medium text-maiz-700' : 'text-slate-500'}`}>{detalle}</span>}
+    </Link>
   )
 }
+const saludo = () => { const h = new Date().getHours(); return h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches' }
+const hoy = () => new Date().toLocaleDateString('es-EC', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
 export default function Dashboard() {
   const { user } = useAuth()
@@ -60,16 +61,18 @@ export default function Dashboard() {
 
   return (
     <>
-      <EncabezadoPagina titulo={`Hola, ${user?.name}`} descripcion="Resumen del registro de emprendimientos."
+      <EncabezadoPagina titulo={`${saludo()}, ${user?.name?.split(' ')[0] ?? ''}`}
+        descripcion={<span className="first-letter:uppercase inline-block">{hoy()} · resumen del registro de emprendimientos</span>}
         acciones={<Link to="/admin/emprendimientos/nuevo"><Boton icono={Plus}>Nuevo emprendimiento</Boton></Link>} />
 
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Indicador icono={Store} titulo="Emprendimientos" valor={datos.emprendimientos.length}
-          detalle={`${resumen.activos} activos`} color="bg-marca-50 text-marca-700" />
-        <Indicador icono={MapPin} titulo="Ubicaciones en el mapa" valor={resumen.ubicaciones}
-          detalle={resumen.sinUbicacion ? `${resumen.sinUbicacion} emprendimiento(s) sin punto` : 'Todos ubicados'} color="bg-emerald-50 text-emerald-700" />
-        <Indicador icono={Users} titulo="Propietarios" valor={datos.propietarios.length} color="bg-amber-50 text-amber-700" />
-        <Indicador icono={Package} titulo="Productos en catálogo" valor={datos.productos.length} color="bg-violet-50 text-violet-700" />
+      <div className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 xl:grid-cols-4">
+        <Indicador a="/admin/emprendimientos" titulo="Emprendimientos" valor={datos.emprendimientos.length}
+          detalle={`${resumen.activos} activos`} />
+        <Indicador a="/admin/emprendimientos" titulo="Puntos en el mapa" valor={resumen.ubicaciones}
+          aviso={resumen.sinUbicacion > 0}
+          detalle={resumen.sinUbicacion ? `${resumen.sinUbicacion} sin ubicar todavía` : 'Todos están ubicados'} />
+        <Indicador a="/admin/propietarios" titulo="Propietarios" valor={datos.propietarios.length} detalle="Registrados" />
+        <Indicador a="/admin/productos" titulo="Productos en catálogo" valor={datos.productos.length} detalle="En todas las parroquias" />
       </div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
@@ -80,12 +83,12 @@ export default function Dashboard() {
         <div className="space-y-6">
           <Tarjeta titulo="Por parroquia">
             {resumen.porParroquia.length === 0 ? <p className="text-sm text-slate-500">Sin datos todavía.</p> : (
-              <ul className="space-y-2">
+              <ul className="space-y-3.5">
                 {resumen.porParroquia.map(([nombre, n]) => (
                   <li key={nombre} className="text-sm">
-                    <div className="mb-0.5 flex justify-between"><span>{nombre}</span><span className="font-medium">{n}</span></div>
-                    <div className="h-1.5 rounded-full bg-slate-100">
-                      <div className="h-1.5 rounded-full bg-marca-600" style={{ width: `${(n / maxParroquia) * 100}%` }} />
+                    <div className="mb-1 flex justify-between"><span className="text-slate-700">{nombre}</span><span className="font-semibold text-slate-900 tabular-nums">{n}</span></div>
+                    <div className="h-2 rounded-full bg-arcilla-50">
+                      <div className="barra-crecer h-2 rounded-full bg-arcilla-600" style={{ width: `${(n / maxParroquia) * 100}%` }} />
                     </div>
                   </li>
                 ))}
@@ -95,17 +98,19 @@ export default function Dashboard() {
 
           <Tarjeta titulo={`Datos por completar (${resumen.incompletos.length})`}>
             {resumen.incompletos.length === 0 ? (
-              <p className="text-sm text-slate-500">{datos.emprendimientos.length ? '¡Todo completo!' : 'Sin emprendimientos registrados.'}</p>
+              <p className="text-sm text-slate-500">{datos.emprendimientos.length ? 'Todos los emprendimientos tienen sus datos completos.' : 'Sin emprendimientos registrados.'}</p>
             ) : (
               <ul className="max-h-72 space-y-2 overflow-y-auto">
                 {resumen.incompletos.map(({ e, falta }) => (
                   <li key={e.id_emprendimiento}>
                     <Link to={`/admin/emprendimientos/${e.id_emprendimiento}`}
-                      className="flex items-start gap-2 rounded-md p-2 text-sm hover:bg-slate-50">
-                      <AlertCircle className="mt-0.5 size-4 shrink-0 text-amber-500" />
-                      <span>
-                        <span className="font-medium text-marca-700">{e.nombre_emprendimiento}</span>
-                        <span className="block text-xs text-slate-500">Falta: {falta.join(', ')}</span>
+                      className="group -mx-2 flex items-start gap-2.5 rounded-lg p-2 text-sm transition-colors hover:bg-slate-50">
+                      <AlertCircle className="mt-0.5 size-4 shrink-0 text-maiz-600" />
+                      <span className="min-w-0">
+                        <span className="font-medium text-slate-900 group-hover:text-ueb-700">{e.nombre_emprendimiento}</span>
+                        <span className="mt-1 flex flex-wrap gap-1">
+                          {falta.map((x) => <span key={x} className="rounded bg-maiz-50 px-1.5 py-0.5 text-xs text-maiz-700 ring-1 ring-maiz-600/25">{x}</span>)}
+                        </span>
                       </span>
                     </Link>
                   </li>

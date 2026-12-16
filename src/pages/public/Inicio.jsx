@@ -1,28 +1,23 @@
 import {
-  ArrowRight, BookOpen, Check, ChevronUp, Factory, Map, MapPin, Megaphone, Menu, Microscope, UserRound, Users, X,
+  ArrowRight, Check, ChevronUp, Mail, MapPin, Megaphone, Menu, MessageCircle, Target, UserRound, Users, X,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import api from '../../api/axios'
-import CollageParroquias from '../../components/publico/CollageParroquias'
+import api, { urlArchivo } from '../../api/axios'
 import Logo from '../../components/publico/Logo'
+import FranjaParroquias from '../../components/publico/FranjaParroquias'
+import PortadaCarrusel from '../../components/publico/PortadaCarrusel'
+import ProductosParroquias from '../../components/publico/ProductosParroquias'
 import TarjetaAnuncio from '../../components/publico/TarjetaAnuncio'
 import { SITIO } from '../../config/sitio'
 
 const ENLACES = [
   { texto: 'Inicio', a: '#inicio' },
   { texto: 'Plataforma', a: '#plataforma' },
-  { texto: 'Parroquias', a: '#parroquias' },
+  { texto: 'Productos', a: '#productos' },
   { texto: 'Anuncios', a: '#anuncios' },
   { texto: 'Conócenos', a: '#conocenos' },
-]
-
-const ACCESOS = [
-  { texto: 'Geoportal', a: '/geoportal', icono: Map },
-  { texto: 'Anuncios', a: '#anuncios', icono: Megaphone },
-  { texto: 'Investigación', a: '#plataforma', icono: Microscope },
-  { texto: 'Metodología', a: '#plataforma', icono: BookOpen },
-  { texto: 'Conócenos', a: '#conocenos', icono: Users },
+  { texto: 'Equipo', a: '#equipo' },
 ]
 
 /** Enlace que sirve tanto para anclas de esta página (#…) como para rutas. */
@@ -34,7 +29,7 @@ function Enlace({ a, className, children, onClick }) {
 
 function Titulo({ children, claro = false, className = '' }) {
   return (
-    <h2 className={`font-serif text-4xl font-semibold tracking-tight sm:text-5xl ${claro ? 'text-white' : 'text-slate-900'} ${className}`}>
+    <h2 className={`revelar font-serif text-4xl font-bold sm:text-5xl ${claro ? 'text-white' : 'text-slate-900'} ${className}`}>
       {children}
     </h2>
   )
@@ -43,13 +38,13 @@ function Titulo({ children, claro = false, className = '' }) {
 function Cabecera() {
   const [abierto, setAbierto] = useState(false)
   return (
-    <header className="sticky top-0 z-50 border-b border-slate-100 bg-white/95 shadow-sm backdrop-blur">
-      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-6 px-4">
-        <a href="#inicio"><Logo /></a>
-        <nav className="hidden items-center gap-8 text-[15px] text-slate-700 lg:flex">
+    <header className="sticky top-0 z-50 border-b border-slate-200 bg-white">
+      <div className="flex h-20 w-full items-center gap-6 px-4 sm:px-6">
+        <a href="#inicio"><Logo compacto /></a>
+        <nav className="mx-auto hidden items-center gap-8 text-base text-slate-700 lg:flex">
           {ENLACES.map((e) => (
             <Enlace key={e.a} a={e.a}
-              className="relative py-2 transition after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:scale-x-0 after:bg-ueb-900 after:transition hover:text-ueb-900 hover:after:scale-x-100">
+              className="relative py-2 transition after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:scale-x-0 after:bg-arcilla-600 after:transition hover:text-ueb-900 hover:after:scale-x-100">
               {e.texto}
             </Enlace>
           ))}
@@ -63,7 +58,7 @@ function Cabecera() {
             <UserRound className="size-5" />
           </Link>
         </div>
-        <button className="rounded p-2 text-ueb-900 lg:hidden" onClick={() => setAbierto(!abierto)} aria-label="Menú">
+        <button className="ml-auto rounded p-2 text-ueb-900 lg:hidden" onClick={() => setAbierto(!abierto)} aria-label="Menú">
           {abierto ? <X className="size-6" /> : <Menu className="size-6" />}
         </button>
       </div>
@@ -91,141 +86,209 @@ function BotonSubir() {
   }, [])
   return (
     <a href="#inicio" aria-label="Volver arriba"
-      className={`fixed right-6 bottom-6 z-40 flex size-12 items-center justify-center rounded-full bg-white text-ueb-rojo shadow-lg ring-1 ring-slate-200 transition hover:-translate-y-0.5
+      className={`fixed right-6 bottom-6 z-40 flex size-12 items-center justify-center rounded-full bg-white text-ueb-900 shadow-md ring-1 ring-slate-200 transition hover:-translate-y-0.5
         ${visible ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
       <ChevronUp className="size-6" />
     </a>
   )
 }
 
+/** Integrante del equipo: rol, nombre y, en líneas aparte, «Facultad:», «Carrera:» o «Institución:». Sin caja: una línea arriba separa a cada uno. */
+function TarjetaIntegrante({ persona: p, n = 0 }) {
+  const datos = [['Facultad', p.facultad], ['Carrera', p.carrera], ['Institución', p.institucion]].filter(([, v]) => v)
+  return (
+    <article style={{ '--i': n % 3 }}
+      className={`revelar border-t-2 pt-5 ${p.destacado ? 'border-arcilla-600' : 'border-slate-200'}`}>
+      <p className={`text-sm font-semibold ${p.destacado ? 'text-arcilla-700' : 'text-slate-500'}`}>{p.rol}</p>
+      <h3 className="mt-1 font-serif text-xl leading-snug font-semibold text-slate-900">{p.nombre}</h3>
+      <dl className="mt-2 space-y-1 text-[15px] leading-relaxed text-slate-600">
+        {datos.map(([k, v]) => (
+          <div key={k}>
+            <dt className="inline font-semibold text-slate-700">{k}: </dt>
+            <dd className="inline">{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </article>
+  )
+}
+
 export default function Inicio() {
   const [emprendimientos, setEmprendimientos] = useState([])
   const [anuncios, setAnuncios] = useState(null)
-  const [fotos, setFotos] = useState([])
+  // La última galería se guarda en el navegador: al actualizar, la portada arranca con la foto ya conocida
+  // (normalmente ya en caché) sin esperar la respuesta de /galeria.
+  const [galeria, setGaleria] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('galeriaPortada')) } catch { return null }
+  })
+  const [sitio, setSitio] = useState({ foto_grupo: null, visitas: null, integrantes: [] })
 
   useEffect(() => {
     api.get('/emprendimientos').then(({ data }) => setEmprendimientos(data)).catch(() => {})
-    api.get('/parroquias/imagenes').then(({ data }) => setFotos(data)).catch(() => {})
+    api.get('/galeria').then(({ data }) => {
+      setGaleria(data)
+      try { localStorage.setItem('galeriaPortada', JSON.stringify(data)) } catch { /* sin espacio: no pasa nada */ }
+    }).catch(() => setGaleria((g) => g ?? {}))
     api.get('/anuncios', { params: { limite: 12 } }).then(({ data }) => setAnuncios(data)).catch(() => setAnuncios([]))
+
+    // Contador de visitas: se cuenta una vez por sesión del navegador (el servidor, una por visitante y día).
+    const leerSitio = () => api.get('/sitio').then(({ data }) => setSitio(data)).catch(() => {})
+    if (sessionStorage.getItem('visitaContada')) {
+      leerSitio()
+    } else {
+      api.post('/visitas').then(() => sessionStorage.setItem('visitaContada', '1')).catch(() => {}).finally(leerSitio)
+    }
   }, [])
 
-  const cifras = [
-    { valor: emprendimientos.length, texto: 'Emprendimientos', icono: Factory },
-    { valor: new Set(emprendimientos.map((e) => e.parroquia?.id_canton)).size, texto: 'Cantones', icono: Map },
-    { valor: new Set(emprendimientos.map((e) => e.id_parroquia)).size, texto: 'Parroquias', icono: MapPin },
-    { valor: anuncios?.length ?? 0, texto: 'Anuncios', icono: Megaphone },
-  ]
+  // Solo cifras que dicen algo del territorio (los anuncios y las visitas no van en la portada).
+  const cifras = emprendimientos.length ? [
+    { valor: emprendimientos.length, texto: 'emprendimientos' },
+    { valor: new Set(emprendimientos.flatMap((e) => (e.productos ?? []).map((p) => p.id_producto))).size, texto: 'productos' },
+    { valor: new Set(emprendimientos.map((e) => e.id_parroquia)).size, texto: 'parroquias rurales' },
+  ] : []
 
   return (
     <div className="bg-white text-slate-800">
+      <a href="#plataforma"
+        className="sr-only z-[100] rounded bg-white px-4 py-2 font-semibold text-ueb-900 focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
+        Saltar al contenido
+      </a>
       <Cabecera />
 
       {/* ── Portada ─────────────────────────────────────────────────── */}
-      <section id="inicio" className="relative scroll-mt-20 overflow-hidden bg-ueb-900 bg-cover bg-center text-white"
-        style={{ backgroundImage: "linear-gradient(90deg, rgba(0,29,63,.97) 0%, rgba(0,29,63,.85) 45%, rgba(0,29,63,.35) 100%), url('/img/portada.jpg'), linear-gradient(135deg, #001d3f, #13386a)" }}>
-        <div className="mx-auto max-w-7xl px-4 pt-20 pb-32 sm:pt-28 sm:pb-40">
-          <p className="flex items-center gap-3 text-sm font-medium tracking-wider text-slate-300 uppercase">
-            <span className="h-0.5 w-10 bg-ueb-rojo" /> {SITIO.bienvenida.etiqueta}
-          </p>
-          <h1 className="mt-6 max-w-3xl font-serif text-5xl leading-[1.05] font-semibold tracking-tight sm:text-6xl lg:text-7xl">
-            {SITIO.bienvenida.titulo}
-          </h1>
-          <p className="mt-6 max-w-2xl text-lg leading-relaxed text-slate-300">{SITIO.bienvenida.texto}</p>
-          <div className="mt-10 flex flex-wrap gap-4">
-            <Link to="/geoportal"
-              className="flex items-center gap-2 rounded bg-white px-6 py-3.5 font-semibold text-ueb-900 transition hover:bg-slate-100">
-              {SITIO.bienvenida.boton} <ArrowRight className="size-5" />
-            </Link>
-            <a href="#anuncios" className="rounded border border-white/40 px-6 py-3.5 font-semibold text-white transition hover:bg-white/10">
-              Ver anuncios
-            </a>
+      <PortadaCarrusel galeria={galeria} cifras={cifras} />
+
+      {/* ── Plataforma informativa ──────────────────────────────────── */}
+      <section id="plataforma" className="scroll-mt-20 pt-24 pb-24">
+        <Titulo className="mx-auto max-w-7xl px-4">Plataforma informativa</Titulo>
+        {/* La investigación lleva la foto del grupo; geoportal y metodología van al lado como lista, no como tarjetas iguales */}
+        <div className="mx-auto mt-12 grid max-w-7xl grid-cols-1 gap-10 px-4 lg:grid-cols-[7fr_5fr] lg:gap-16">
+          {(() => {
+            const [inv, ...resto] = SITIO.tarjetas
+            return (
+              <>
+                <article className="revelar group">
+                  {sitio.foto_grupo && (
+                    <div className="aspect-[3/2] overflow-hidden rounded-sm bg-slate-200">
+                      <img src={urlArchivo(sitio.foto_grupo)} alt="Integrantes del grupo de investigación de la UEB" className="h-full w-full object-cover" />
+                    </div>
+                  )}
+                  <h3 className="mt-6 font-serif text-3xl font-semibold text-slate-900">{inv.titulo}</h3>
+                  <p className="mt-3 max-w-[60ch] leading-relaxed text-slate-600">{inv.texto}</p>
+                  <Enlace a={inv.enlace.a} className="mt-4 inline-flex items-center gap-2 font-semibold text-ueb-900 underline decoration-arcilla-600/40 decoration-2 underline-offset-4 hover:decoration-arcilla-600">
+                    {inv.enlace.texto} <ArrowRight className="size-4" />
+                  </Enlace>
+                </article>
+                <div className="flex flex-col lg:pt-2">
+                  {resto.map((t, i) => (
+                    <article key={t.titulo} style={{ '--i': i + 1 }}
+                      className={`revelar py-8 first:pt-0 ${i > 0 ? 'border-t border-slate-200' : ''}`}>
+                      <h3 className="font-serif text-3xl font-semibold text-slate-900">{t.titulo}</h3>
+                      <p className="mt-3 leading-relaxed text-slate-600">{t.texto}</p>
+                      <Enlace a={t.enlace.a}
+                        className={i === 0
+                          ? 'mt-5 inline-flex items-center gap-2 rounded bg-ueb-900 px-5 py-3 font-semibold text-white transition hover:bg-ueb-700'
+                          : 'mt-4 inline-flex items-center gap-2 font-semibold text-ueb-900 underline decoration-arcilla-600/40 decoration-2 underline-offset-4 hover:decoration-arcilla-600'}>
+                        {t.enlace.texto} <ArrowRight className="size-4" />
+                      </Enlace>
+                    </article>
+                  ))}
+                </div>
+              </>
+            )
+          })()}
+        </div>
+
+        {/* Datos del proyecto de investigación */}
+        <div className="mx-auto mt-20 grid max-w-7xl grid-cols-1 gap-12 px-4 lg:grid-cols-[2fr_3fr]">
+          <div className="revelar">
+            <p className="text-sm font-semibold text-arcilla-700">Proyecto de investigación</p>
+            <h3 className="mt-3 font-serif text-2xl leading-snug font-semibold text-balance text-slate-900 sm:text-3xl">
+              {SITIO.proyecto.nombre}
+            </h3>
+            <div className="mt-8 rounded bg-paramo-50 px-6 py-5">
+              <p className="flex items-center gap-2 text-sm font-semibold text-paramo-700">
+                <Target className="size-4" /> Objetivo
+              </p>
+              <p className="mt-2 leading-relaxed text-slate-700">{SITIO.proyecto.objetivo}</p>
+            </div>
+            <p className="mt-8 text-sm font-semibold text-slate-900">Grupos de investigación participantes</p>
+            <ul className="mt-3 space-y-2">
+              {SITIO.proyecto.grupos.map((g) => (
+                <li key={g} className="flex items-start gap-3 text-slate-700">
+                  <Users className="mt-0.5 size-5 shrink-0 text-slate-500" /> {g}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="revelar" style={{ '--i': 1 }}>
+            <h3 className="font-serif text-2xl font-semibold text-slate-900">Resumen del proyecto</h3>
+            {SITIO.proyecto.resumen.map((p) => (
+              <p key={p.slice(0, 30)} className="mt-5 max-w-[68ch] leading-relaxed text-pretty text-slate-600">{p}</p>
+            ))}
+            <p className="mt-8 text-sm font-semibold text-slate-900">Parroquias rurales del cantón Guaranda</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {SITIO.proyecto.parroquias.map((p) => (
+                <span key={p} className="flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-4 py-2 text-sm text-slate-800">
+                  <MapPin className="size-4 text-arcilla-600" /> {p}
+                </span>
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ── Cifras ──────────────────────────────────────────────────── */}
-      <section className="relative mx-auto -mt-16 max-w-6xl px-4">
-        <div className="grid grid-cols-2 divide-slate-100 rounded-lg bg-white shadow-xl ring-1 ring-slate-100 md:grid-cols-4 md:divide-x">
-          {cifras.map(({ valor, texto, icono: Icono }) => (
-            <div key={texto} className="flex items-center gap-4 px-6 py-7">
-              <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-ueb-50 text-ueb-900">
-                <Icono className="size-6" />
-              </span>
-              <div>
-                <p className="font-serif text-4xl leading-none font-semibold text-ueb-900">{valor}</p>
-                <p className="mt-1 text-sm text-slate-500">{texto}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
+      {/* ── Nuestras parroquias: franja de fotos ──────────────────────── */}
+      {emprendimientos.length > 0 && (
+        <section id="territorio" aria-labelledby="titulo-territorio" className="mx-auto max-w-7xl px-4 pb-24">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <h2 id="titulo-territorio" className="revelar font-serif text-4xl font-bold text-slate-900 sm:text-5xl">Nuestras parroquias</h2>
+            <Link to="/geoportal" className="revelar inline-flex items-center gap-2 font-semibold text-ueb-900 hover:underline">
+              Abrir el geoportal <ArrowRight className="size-4" />
+            </Link>
+          </div>
+          <FranjaParroquias emprendimientos={emprendimientos} galeria={galeria} />
+        </section>
+      )}
 
-      {/* ── Accesos ─────────────────────────────────────────────────── */}
-      <section className="mx-auto max-w-7xl px-4 py-24 text-center">
-        <Titulo>Explore la plataforma</Titulo>
-        <div className="mt-14 grid grid-cols-2 gap-y-12 sm:grid-cols-3 lg:grid-cols-5">
-          {ACCESOS.map(({ texto, a, icono: Icono }) => (
-            <Enlace key={texto} a={a} className="group flex flex-col items-center gap-5">
-              <span className="flex size-32 items-center justify-center rounded-full bg-ueb-900 text-white shadow-[0_18px_40px_-12px_rgba(0,29,63,.55)] transition duration-300 group-hover:-translate-y-1.5 group-hover:bg-ueb-700">
-                <Icono className="size-12" strokeWidth={1.75} />
-              </span>
-              <span className="font-semibold text-slate-600 group-hover:text-ueb-900">{texto}</span>
-            </Enlace>
-          ))}
+      {/* ── Productos de las parroquias ─────────────────────────────── */}
+      <section id="productos" className="scroll-mt-20 mx-auto max-w-7xl px-4 pb-24">
+        <div className="max-w-3xl">
+          <Titulo>Productos de nuestras parroquias</Titulo>
+          <p className="mt-4 text-lg text-slate-600">{SITIO.parroquias}</p>
         </div>
-      </section>
-
-      {/* ── Plataforma informativa ──────────────────────────────────── */}
-      <section id="plataforma" className="scroll-mt-20 pb-24">
-        <Titulo className="px-4 text-center">Plataforma Informativa</Titulo>
-        <div className="mx-auto mt-14 grid max-w-7xl grid-cols-1 md:grid-cols-3">
-          {SITIO.tarjetas.map((t, i) => {
-            const azul = i === 1
-            return (
-              <article key={t.titulo} className={`flex flex-col px-10 py-14 ${azul ? 'bg-ueb-900 text-white' : 'bg-slate-100'}`}>
-                <h3 className={`font-serif text-4xl font-semibold tracking-tight ${azul ? 'text-white' : 'text-slate-900'}`}>{t.titulo}</h3>
-                <p className={`mt-6 flex-1 leading-relaxed ${azul ? 'text-slate-300' : 'text-slate-600'}`}>{t.texto}</p>
-                <Enlace a={t.enlace.a}
-                  className={`mt-8 flex items-center justify-between gap-4 border px-6 py-4 text-lg transition
-                    ${azul ? 'border-white/80 text-white hover:bg-white hover:text-ueb-900' : 'border-slate-800 text-slate-800 hover:bg-ueb-900 hover:text-white'}`}>
-                  {t.enlace.texto} <ArrowRight className="size-5 shrink-0" />
-                </Enlace>
-              </article>
-            )
-          })}
-        </div>
-      </section>
-
-      {/* ── Collage de parroquias ───────────────────────────────────── */}
-      <section id="parroquias" className="scroll-mt-20 mx-auto max-w-7xl px-4 pb-24">
-        <div className="text-center">
-          <p className="flex items-center justify-center gap-3 text-sm font-medium tracking-wider text-ueb-rojo uppercase">
-            <span className="h-0.5 w-10 bg-ueb-rojo" /> Territorio <span className="h-0.5 w-10 bg-ueb-rojo" />
-          </p>
-          <Titulo className="mt-3">Nuestras parroquias</Titulo>
-          <p className="mx-auto mt-4 max-w-2xl text-slate-600">{SITIO.parroquias}</p>
-        </div>
-        {fotos.length
-          ? <CollageParroquias fotos={fotos} />
-          : <p className="mt-10 text-center text-slate-500">Pronto publicaremos fotos de las parroquias de la provincia.</p>}
+        {galeria === null
+          ? <p className="mt-10 text-center text-slate-500">Cargando productos…</p>
+          : <ProductosParroquias datos={galeria} />}
       </section>
 
       {/* ── Anuncios ────────────────────────────────────────────────── */}
-      <section id="anuncios" className="scroll-mt-20 bg-ueb-50 py-24">
+      <section id="anuncios" className={`scroll-mt-20 bg-arcilla-50 ${anuncios?.length ? 'py-24' : 'py-16'}`}>
         <div className="mx-auto max-w-7xl px-4">
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="flex items-center gap-3 text-sm font-medium tracking-wider text-ueb-rojo uppercase">
-                <span className="h-0.5 w-10 bg-ueb-rojo" /> Novedades
-              </p>
-              <Titulo className="mt-3">Anuncios de los emprendimientos</Titulo>
-            </div>
-            <p className="max-w-sm text-slate-600">Productos, ofertas y novedades. Puede dar “me gusta” y comentar sin registrarse.</p>
+            <Titulo>Anuncios de los emprendimientos</Titulo>
+            {anuncios?.length > 0 && (
+              <p className="max-w-sm text-slate-600">Productos, ofertas y novedades. Puede dar «me gusta» y comentar sin registrarse.</p>
+            )}
           </div>
           {anuncios === null ? (
-            <p className="mt-12 text-center text-slate-500">Cargando anuncios…</p>
+            <p className="mt-10 text-slate-500">Cargando anuncios…</p>
           ) : anuncios.length === 0 ? (
-            <p className="mt-12 text-center text-slate-500">Todavía no hay anuncios publicados.</p>
+            <div className="mt-8 flex flex-col gap-5 rounded bg-white p-6 ring-1 ring-arcilla-100 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+              <div className="flex items-start gap-4">
+                <Megaphone className="mt-1 size-6 shrink-0 text-arcilla-600" aria-hidden="true" />
+                <div>
+                  <p className="font-semibold text-slate-900">Aún no hay anuncios publicados</p>
+                  <p className="mt-1 max-w-xl text-slate-600">
+                    Cuando los emprendimientos publiquen ofertas o novedades, aparecerán aquí. Mientras tanto, puede ver dónde están y qué producen.
+                  </p>
+                </div>
+              </div>
+              <Link to="/geoportal"
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded border border-ueb-900 px-5 py-3 font-semibold text-ueb-900 transition hover:bg-ueb-900 hover:text-white">
+                Ir al geoportal <ArrowRight className="size-4" />
+              </Link>
+            </div>
           ) : (
             <div className="mt-12 grid grid-cols-1 items-start gap-8 md:grid-cols-2 lg:grid-cols-3">
               {anuncios.map((a) => <TarjetaAnuncio key={a.id_anuncio} anuncio={a} conEmprendimiento />)}
@@ -237,9 +300,7 @@ export default function Inicio() {
       {/* ── Conócenos ───────────────────────────────────────────────── */}
       <section id="conocenos" className="scroll-mt-20 mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 py-24 lg:grid-cols-2">
         <div>
-          <p className="flex items-center gap-3 text-sm font-medium tracking-wider text-ueb-rojo uppercase">
-            <span className="h-0.5 w-10 bg-ueb-rojo" /> {SITIO.institucion}
-          </p>
+          <p className="text-sm font-semibold text-arcilla-700">{SITIO.institucion}</p>
           <Titulo className="mt-3">Conócenos</Titulo>
           <p className="mt-6 text-lg leading-relaxed text-slate-600">{SITIO.conocenos}</p>
           <Link to="/geoportal"
@@ -247,10 +308,10 @@ export default function Inicio() {
             Explorar el geoportal <ArrowRight className="size-5" />
           </Link>
         </div>
-        <ul className="space-y-5 bg-ueb-900 p-10 text-white sm:p-12">
+        <ul className="revelar divide-y divide-slate-200 border-y border-slate-200" style={{ '--i': 1 }}>
           {SITIO.destacados.map((d) => (
-            <li key={d} className="flex items-start gap-4 text-lg">
-              <span className="mt-1 flex size-6 shrink-0 items-center justify-center rounded-full bg-white text-ueb-900">
+            <li key={d} className="flex items-start gap-4 py-5 text-lg text-slate-700">
+              <span className="mt-1 flex size-6 shrink-0 items-center justify-center rounded-full bg-paramo-100 text-paramo-700">
                 <Check className="size-4" strokeWidth={3} />
               </span>
               {d}
@@ -259,13 +320,25 @@ export default function Inicio() {
         </ul>
       </section>
 
+      {/* ── Integrantes del proyecto ────────────────────────────────── */}
+      <section id="equipo" className="scroll-mt-20 bg-slate-100 py-24">
+        <div className="mx-auto max-w-7xl px-4">
+          <Titulo>Integrantes del proyecto</Titulo>
+          <div className="mt-12 grid grid-cols-1 gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+            {(sitio.integrantes ?? []).map((p, i) => (
+              <TarjetaIntegrante key={`${p.rol}-${p.nombre}`} persona={p} n={i} />
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* ── Pie ─────────────────────────────────────────────────────── */}
       <footer className="bg-ueb-900 text-slate-300">
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 py-14 md:grid-cols-3">
           <div>
-            <Logo tono="claro" />
+            <Logo tono="claro" compacto />
             <p className="mt-5 max-w-xs text-sm leading-relaxed text-slate-400">
-              Geoportal de emprendimientos manufactureros de la provincia Bolívar.
+              Guaranda emprende, transforma y progresa. Emprendimientos de transformación de productos de las parroquias rurales del cantón Guaranda.
             </p>
           </div>
           <div>
@@ -281,8 +354,28 @@ export default function Inicio() {
             <p className="mt-4 text-sm leading-relaxed">Grupo de investigación<br />Guaranda, provincia Bolívar, Ecuador</p>
           </div>
         </div>
-        <p className="border-t border-white/10 py-5 text-center text-xs text-slate-500">
+        <p className="border-t border-white/10 py-5 text-center text-sm text-slate-400">
           © {new Date().getFullYear()} {SITIO.institucion}
+          {sitio.visitas != null && <> · {sitio.visitas.toLocaleString('es-EC')} visitas</>}
+          <span className="mt-1 block">
+            Desarrollado por <span className="font-semibold text-slate-200">Ing. Jefferson Sánchez</span> · Ingeniero de Software
+          </span>
+          <span className="mt-1 flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+            <a href="mailto:jeff0967943615@gmail.com" className="inline-flex items-center gap-1.5 hover:text-white hover:underline">
+              <Mail className="size-4" aria-hidden="true" /> jeff0967943615@gmail.com
+            </a>
+            <a href="https://wa.me/593969120084" target="_blank" rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 hover:text-white hover:underline">
+              <MessageCircle className="size-4" aria-hidden="true" /> Escríbeme por WhatsApp
+            </a>
+            <a href="https://github.com/Jeffs4nchez" target="_blank" rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 hover:text-white hover:underline">
+              <svg viewBox="0 0 24 24" fill="currentColor" className="size-4" aria-hidden="true">
+                <path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.69 1.25 3.35.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
+              </svg>
+              GitHub
+            </a>
+          </span>
         </p>
       </footer>
 

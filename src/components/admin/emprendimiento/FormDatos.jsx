@@ -9,7 +9,7 @@ import { AreaTexto, Boton, Campo, Casilla, Entrada, Modal, Selector, Tarjeta } f
 import CamposFormulario, { limpiarVacios } from '../CamposFormulario'
 
 const CAMPOS = ['nombre_emprendimiento', 'descripcion', 'id_parroquia', 'id_propietario', 'id_actividad',
-  'forma_organizacion', 'tipo_produccion', 'canal_comercializacion', 'fecha_inicio', 'personeria_juridica', 'num_trabajadores', 'celular', 'direccion']
+  'forma_organizacion', 'tipo_produccion', 'canal_comercializacion', 'fecha_inicio', 'celular', 'direccion']
 
 // Misma lista que Emprendimiento::TIPOS_PRODUCCION / CANALES_COMERCIALIZACION / FORMAS_ORGANIZACION (backend).
 const TIPOS_PRODUCCION = ['Artesanal', 'Semi-industrial', 'Industrial']
@@ -21,8 +21,6 @@ function valoresIniciales(emp) {
   const v = Object.fromEntries(CAMPOS.map((c) => [c, emp[c] ?? '']))
   return {
     ...v,
-    es_formal: emp.es_formal ?? false,
-    tiene_ruc: emp.tiene_ruc ?? false,
     estado: emp.estado ?? true,
     productos: (emp.productos ?? []).map((p) => ({ id_producto: p.id_producto, es_principal: Boolean(p.pivot?.es_principal) })),
   }
@@ -49,6 +47,7 @@ export default function FormDatos({ emprendimiento, onGuardado }) {
   const avisar = useAvisos()
   const [v, setV] = useState(() => valoresIniciales(emprendimiento))
   const [canton, setCanton] = useState(emprendimiento.parroquia?.id_canton ?? '')
+  const [zona, setZona] = useState('')   // '' | 'urbana' | 'rural': solo filtra la lista de parroquias
   const [errores, setErrores] = useState({})
   const [guardando, setGuardando] = useState(false)
 
@@ -66,7 +65,8 @@ export default function FormDatos({ emprendimiento, onGuardado }) {
   const [productoAgregar, setProductoAgregar] = useState('')
 
   const cambiar = (campo) => (e) => setV({ ...v, [campo]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
-  const parroquiasDelCanton = parroquias.filter((p) => !canton || String(p.id_canton) === String(canton))
+  const parroquiasDelCanton = parroquias.filter((p) => (!canton || String(p.id_canton) === String(canton))
+    && (!zona || p.tipo === zona || String(p.id_parroquia) === String(v.id_parroquia)))
   const productoPorId = Object.fromEntries(productos.datos.map((p) => [p.id_producto, p]))
 
   const guardar = async (e) => {
@@ -147,6 +147,10 @@ export default function FormDatos({ emprendimiento, onGuardado }) {
             <Selector value={canton} opciones={cantones.map((c) => ({ value: c.id_canton, label: c.nombre }))}
               onChange={(e) => { setCanton(e.target.value); setV({ ...v, id_parroquia: '' }) }} />
           </Campo>
+          <Campo etiqueta="Tipo de parroquia" ayuda="Filtra la lista de parroquias.">
+            <Selector value={zona} onChange={(e) => setZona(e.target.value)} vacio="Urbanas y rurales"
+              opciones={[{ value: 'urbana', label: 'Solo urbanas' }, { value: 'rural', label: 'Solo rurales' }]} />
+          </Campo>
           <Campo etiqueta="Parroquia" requerido error={errores.id_parroquia}>
             <Selector value={v.id_parroquia} onChange={cambiar('id_parroquia')} error={errores.id_parroquia}
               opciones={parroquiasDelCanton.map((p) => ({ value: p.id_parroquia,
@@ -185,20 +189,9 @@ export default function FormDatos({ emprendimiento, onGuardado }) {
             <Selector value={v.canal_comercializacion} onChange={cambiar('canal_comercializacion')}
               opciones={opciones(CANALES_COMERCIALIZACION)} />
           </Campo>
-          <Campo etiqueta="Personería jurídica" error={errores.personeria_juridica}>
-            <Selector value={v.personeria_juridica} onChange={cambiar('personeria_juridica')}
-              opciones={[{ value: 'natural', label: 'Persona natural' }, { value: 'juridica', label: 'Persona jurídica' }]} />
-          </Campo>
           <Campo etiqueta="Fecha de inicio" error={errores.fecha_inicio}>
             <Entrada type="date" value={v.fecha_inicio} onChange={cambiar('fecha_inicio')} error={errores.fecha_inicio} />
           </Campo>
-          <Campo etiqueta="Número de trabajadores" error={errores.num_trabajadores}>
-            <Entrada type="number" min={0} value={v.num_trabajadores} onChange={cambiar('num_trabajadores')} error={errores.num_trabajadores} />
-          </Campo>
-          <div className="flex flex-wrap gap-6 sm:col-span-2">
-            <Casilla etiqueta="Es formal" checked={v.es_formal} onChange={cambiar('es_formal')} />
-            <Casilla etiqueta="Tiene RUC" checked={v.tiene_ruc} onChange={cambiar('tiene_ruc')} />
-          </div>
         </div>
       </Tarjeta>
 
@@ -207,7 +200,7 @@ export default function FormDatos({ emprendimiento, onGuardado }) {
         <Campo error={errores.id_propietario} ayuda="Datos personales: no se muestran en el geoportal público.">
           <Selector value={v.id_propietario} onChange={cambiar('id_propietario')} vacio="— Sin propietario registrado —"
             opciones={propietarios.datos.map((p) => ({ value: p.id_propietario,
-              label: `${p.apellidos} ${p.nombres}${p.identificacion ? ` · ${p.identificacion}` : ''}` }))} />
+              label: `${p.apellidos} ${p.nombres}` }))} />
         </Campo>
       </Tarjeta>
 

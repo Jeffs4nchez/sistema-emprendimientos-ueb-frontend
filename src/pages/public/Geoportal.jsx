@@ -1,4 +1,4 @@
-import { ChevronDown, Home, ImageOff, Menu, Search, UserRound } from 'lucide-react'
+import { Check, ChevronDown, Home, ImageOff, Menu, Search, UserRound, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import api, { urlArchivo } from '../../api/axios'
@@ -12,30 +12,57 @@ const TIPOS_PRODUCCION = ['Artesanal', 'Semi-industrial', 'Industrial']
 const FORMAS = ['Familiar', 'Individual', 'Asociativo', 'Cooperativo', 'Microempresa', 'Pequeña empresa', 'Comunitario']
 const CANALES = ['Venta directa', 'Tienda propia', 'Ferias', 'Intermediarios', 'Redes sociales / internet']
 
-/** Grupo plegable del menú lateral, como en el geoportal de referencia. */
-function Grupo({ titulo, abierto: inicial = true, children }) {
+/** Grupo plegable del menú lateral. `marcado` = hay un filtro elegido dentro (se avisa aunque esté cerrado). */
+function Grupo({ titulo, abierto: inicial = true, marcado = false, children }) {
   const [abierto, setAbierto] = useState(inicial)
   return (
-    <div className="border-b border-slate-300">
-      <button onClick={() => setAbierto(!abierto)}
-        className="flex w-full items-center justify-between px-4 py-3 text-left font-bold text-slate-900 hover:bg-slate-200">
-        {titulo}
-        <ChevronDown className={`size-5 transition ${abierto ? '' : '-rotate-90'}`} />
+    <div className="border-b border-slate-200">
+      <button onClick={() => setAbierto(!abierto)} aria-expanded={abierto}
+        className="flex w-full items-center justify-between gap-2 px-5 py-3.5 text-left font-semibold text-slate-900 hover:bg-slate-100">
+        <span className="flex items-center gap-2">
+          {titulo}
+          {marcado && <span className="size-2 rounded-full bg-arcilla-600" aria-label="(con filtro)" />}
+        </span>
+        <ChevronDown className={`size-5 shrink-0 text-slate-500 transition ${abierto ? '' : '-rotate-90'}`} />
       </button>
-      {abierto && <div className="pb-3">{children}</div>}
+      {abierto && <div className="px-3 pb-4">{children}</div>}
     </div>
   )
 }
 
-/** Opción de lista seleccionable con su conteo ("-Tiendas Ropa (3)"). */
+/** Opción seleccionable con su conteo. */
 function Opcion({ activo, total, onClick, children }) {
   return (
-    <button onClick={onClick} disabled={!total && !activo}
-      className={`flex w-full items-start justify-between gap-2 border-b border-slate-200 px-5 py-1.5 text-left text-[13px] transition
-        ${activo ? 'bg-ueb-900 font-semibold text-white' : total ? 'text-slate-700 hover:bg-slate-200' : 'text-slate-400'}`}>
-      <span>-{children}</span>
-      <span className={`shrink-0 text-xs ${activo ? 'text-slate-300' : 'text-slate-400'}`}>{total}</span>
+    <button onClick={onClick} disabled={!total && !activo} aria-pressed={activo}
+      className={`flex w-full items-start justify-between gap-3 rounded-md px-2.5 py-2 text-left text-[15px] leading-snug transition-colors
+        ${activo ? 'bg-white font-semibold text-ueb-900 ring-1 ring-slate-300' : total ? 'text-slate-700 hover:bg-slate-100' : 'text-slate-400'}`}>
+      <span className="flex items-start gap-2">
+        {activo && <Check className="mt-0.5 size-4 shrink-0 text-arcilla-600" aria-hidden="true" />}
+        {children}
+      </span>
+      <span className={`shrink-0 rounded-full px-2 text-sm tabular-nums ${activo ? 'bg-arcilla-100 text-arcilla-700' : 'text-slate-500'}`}>{total}</span>
     </button>
+  )
+}
+
+/** Lista de opciones: muestra las que tienen emprendimientos; las de 0 se pliegan detrás de un botón. */
+function Opciones({ items, activo, onElegir }) {
+  const [verTodas, setVerTodas] = useState(false)
+  const conDatos = items.filter((i) => i.total > 0 || i.valor === activo)
+  const enCero = items.filter((i) => !i.total && i.valor !== activo)
+  return (
+    <>
+      {conDatos.length === 0 && <p className="px-2.5 py-1 text-sm text-slate-500">Ninguna opción con los filtros actuales.</p>}
+      {(verTodas ? [...conDatos, ...enCero] : conDatos).map((i) => (
+        <Opcion key={i.valor} activo={activo === i.valor} total={i.total} onClick={() => onElegir(i.valor)}>{i.texto}</Opcion>
+      ))}
+      {enCero.length > 0 && (
+        <button type="button" onClick={() => setVerTodas(!verTodas)}
+          className="mt-1 px-2.5 py-1 text-sm text-slate-500 underline-offset-2 hover:text-ueb-900 hover:underline">
+          {verTodas ? 'Ocultar las que no tienen' : `Ver ${enCero.length} más sin emprendimientos`}
+        </button>
+      )}
+    </>
   )
 }
 
@@ -55,6 +82,16 @@ export default function Geoportal() {
   useEffect(() => {
     api.get('/emprendimientos').then(({ data }) => setEmprendimientos(data)).catch(() => setEmprendimientos([]))
   }, [])
+
+  // Si se llega con ?parroquia=ID (desde «Nuestras parroquias» del inicio), abrir ya filtrado por esa parroquia.
+  // Se aplica una sola vez, cuando llega la lista de parroquias; luego la persona puede quitar el filtro.
+  const parroquiaInicial = params.get('parroquia')
+  const [parroquiaAplicada, setParroquiaAplicada] = useState(false)
+  if (parroquiaInicial && !parroquiaAplicada && parroquias.length) {
+    const p = parroquias.find((x) => String(x.id_parroquia) === parroquiaInicial)
+    if (p) setFiltros({ ...SIN_FILTROS, id_canton: String(p.id_canton), id_parroquia: String(p.id_parroquia) })
+    setParroquiaAplicada(true)
+  }
 
   // Si se llega con ?e=ID (desde un anuncio), centrar ese punto.
   useEffect(() => {
@@ -106,43 +143,55 @@ export default function Geoportal() {
   }
 
   return (
-    <div className="flex h-full flex-col">
-      {/* ── Barra superior ──────────────────────────────────────────── */}
-      <header className="z-20 flex h-16 shrink-0 items-center gap-3 border-b-2 border-ueb-rojo bg-ueb-900 px-4 text-white">
-        <button className="lg:hidden" onClick={() => setMenu(!menu)} aria-label="Menú"><Menu className="size-6" /></button>
-        <Link to="/"><Logo tono="claro" /></Link>
-        <div className="relative ml-auto w-full max-w-xs">
-          <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Buscar emprendimiento o producto"
-            className="w-full rounded-full bg-white/10 py-2 pr-9 pl-4 text-sm text-white placeholder-slate-400 outline-none ring-1 ring-white/20 focus:bg-white/15 focus:ring-white/60" />
-          <Search className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-white" />
+    <div className="flex h-full flex-col bg-slate-50">
+      {/* ── Barra superior (igual que la del inicio) ───────────────── */}
+      <header className="z-20 flex h-16 shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-4 sm:px-6">
+        <button className="-ml-1 rounded p-1.5 text-ueb-900 hover:bg-slate-100 lg:hidden" onClick={() => setMenu(!menu)} aria-label="Filtros">
+          <Menu className="size-6" />
+        </button>
+        <Link to="/" aria-label="Volver al inicio"><Logo compacto /></Link>
+        <div className="relative ml-auto w-full max-w-sm">
+          <label htmlFor="buscar-geo" className="sr-only">Buscar emprendimiento o producto</label>
+          <input id="buscar-geo" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Buscar emprendimiento o producto"
+            className="w-full rounded-full border border-slate-300 bg-slate-50 py-2 pr-9 pl-4 text-[15px] text-slate-900 placeholder-slate-500 outline-none focus:border-ueb-700 focus:bg-white focus:ring-2 focus:ring-ueb-100" />
+          {texto
+            ? <button onClick={() => setTexto('')} aria-label="Borrar búsqueda" className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-0.5 text-slate-500 hover:text-slate-900"><X className="size-4" /></button>
+            : <Search className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-slate-500" />}
         </div>
-        <Link to="/" title="Inicio" className="hidden text-slate-300 hover:text-white sm:block"><Home className="size-6" /></Link>
-        <Link to="/admin/login" title="Administración" className="hidden text-slate-300 hover:text-white sm:block">
-          <UserRound className="size-6" />
+        <Link to="/" title="Inicio" className="hidden rounded-full p-2 text-slate-600 hover:bg-slate-100 hover:text-ueb-900 sm:block"><Home className="size-5" /></Link>
+        <Link to="/admin/login" title="Administración" className="hidden rounded-full p-2 text-slate-600 hover:bg-slate-100 hover:text-ueb-900 sm:block">
+          <UserRound className="size-5" />
         </Link>
       </header>
 
       <div className="relative flex min-h-0 flex-1">
-        {/* ── Menú lateral de navegación ─────────────────────────────── */}
-        <aside className={`absolute inset-y-0 left-0 z-[1100] flex w-72 flex-col bg-slate-100 shadow-xl transition-transform
+        {/* ── Filtros y lista ─────────────────────────────────────────── */}
+        <aside className={`absolute inset-y-0 left-0 z-[1100] flex w-80 max-w-[88vw] flex-col border-r border-slate-200 bg-slate-50 shadow-xl transition-transform
           lg:static lg:translate-x-0 lg:shadow-none ${menu ? 'translate-x-0' : '-translate-x-full'}`}>
-          <div className="flex items-center justify-between bg-ueb-900 px-4 py-3 text-white">
-            <h2 className="font-serif text-2xl font-semibold">Navegación</h2>
+          <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
+            <div>
+              <h1 className="font-serif text-2xl font-bold text-slate-900">Geoportal</h1>
+              <p className="text-sm text-slate-600">
+                {emprendimientos === null ? 'Cargando…' : `${visibles.length} de ${emprendimientos.length} emprendimientos`}
+              </p>
+            </div>
             {hayFiltros && (
               <button onClick={() => { setFiltros(SIN_FILTROS); setTexto('') }}
-                className="rounded bg-white/20 px-2 py-0.5 text-xs hover:bg-white/30">Limpiar</button>
+                className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 hover:border-slate-400 hover:text-ueb-900">
+                Quitar filtros
+              </button>
             )}
           </div>
 
           <div className="flex-1 overflow-y-auto">
-            <Grupo titulo="Ubicación">
-              <div className="space-y-2 px-4">
-                <select value={filtros.id_canton} onChange={(e) => setFiltros({ ...filtros, id_canton: e.target.value, id_parroquia: '' })}
+            <Grupo titulo="Ubicación" marcado={!!filtros.id_canton}>
+              <div className="space-y-2 px-2">
+                <select aria-label="Cantón" value={filtros.id_canton} onChange={(e) => setFiltros({ ...filtros, id_canton: e.target.value, id_parroquia: '' })}
                   className="campo">
                   <option value="">Todos los cantones</option>
                   {cantones.map((c) => <option key={c.id_canton} value={c.id_canton}>{c.nombre}</option>)}
                 </select>
-                <select value={filtros.id_parroquia} onChange={(e) => setFiltros({ ...filtros, id_parroquia: e.target.value })}
+                <select aria-label="Parroquia" value={filtros.id_parroquia} onChange={(e) => setFiltros({ ...filtros, id_parroquia: e.target.value })}
                   disabled={!filtros.id_canton} className="campo">
                   <option value="">{filtros.id_canton ? 'Todas las parroquias' : 'Elija primero un cantón'}</option>
                   {parroquiasDelCanton.map((p) => <option key={p.id_parroquia} value={p.id_parroquia}>{p.nombre} ({p.tipo})</option>)}
@@ -150,57 +199,51 @@ export default function Geoportal() {
               </div>
             </Grupo>
 
-            <Grupo titulo="Tipo de negocio">
-              <p className="px-4 pb-1 text-sm font-medium text-slate-600">Industrias Manufactureras</p>
-              {divisiones.map((d) => (
-                <Opcion key={d.id_actividad} activo={filtros.division === String(d.id_actividad)}
-                  total={contar((e) => divisionDe(e.id_actividad) === d.id_actividad)}
-                  onClick={() => cambiar('division', String(d.id_actividad))}>
-                  {d.nombre}
-                </Opcion>
-              ))}
+            <Grupo titulo="Tipo de negocio" marcado={!!filtros.division}>
+              <Opciones activo={filtros.division} onElegir={(v) => cambiar('division', v)}
+                items={divisiones.map((d) => ({ valor: String(d.id_actividad), texto: d.nombre,
+                  total: contar((e) => divisionDe(e.id_actividad) === d.id_actividad) }))} />
             </Grupo>
 
-            <Grupo titulo="Forma de organización" abierto={false}>
-              {FORMAS.map((f) => (
-                <Opcion key={f} activo={filtros.forma === f} total={contar((e) => e.forma_organizacion === f)}
-                  onClick={() => cambiar('forma', f)}>{f}</Opcion>
-              ))}
+            <Grupo titulo="Forma de organización" abierto={false} marcado={!!filtros.forma}>
+              <Opciones activo={filtros.forma} onElegir={(v) => cambiar('forma', v)}
+                items={FORMAS.map((f) => ({ valor: f, texto: f, total: contar((e) => e.forma_organizacion === f) }))} />
             </Grupo>
 
-            <Grupo titulo="Tipo de producción" abierto={false}>
-              {TIPOS_PRODUCCION.map((t) => (
-                <Opcion key={t} activo={filtros.tipo_produccion === t} total={contar((e) => e.tipo_produccion === t)}
-                  onClick={() => cambiar('tipo_produccion', t)}>{t}</Opcion>
-              ))}
+            <Grupo titulo="Tipo de producción" abierto={false} marcado={!!filtros.tipo_produccion}>
+              <Opciones activo={filtros.tipo_produccion} onElegir={(v) => cambiar('tipo_produccion', v)}
+                items={TIPOS_PRODUCCION.map((x) => ({ valor: x, texto: x, total: contar((e) => e.tipo_produccion === x) }))} />
             </Grupo>
 
-            <Grupo titulo="Canal de comercialización" abierto={false}>
-              {CANALES.map((c) => (
-                <Opcion key={c} activo={filtros.canal === c} total={contar((e) => e.canal_comercializacion === c)}
-                  onClick={() => cambiar('canal', c)}>{c}</Opcion>
-              ))}
+            <Grupo titulo="Canal de venta" abierto={false} marcado={!!filtros.canal}>
+              <Opciones activo={filtros.canal} onElegir={(v) => cambiar('canal', v)}
+                items={CANALES.map((c) => ({ valor: c, texto: c, total: contar((e) => e.canal_comercializacion === c) }))} />
             </Grupo>
 
-            <Grupo titulo={`Mapa Empresas (${visibles.length})`}>
-              {emprendimientos === null ? <p className="px-4 text-sm text-slate-500">Cargando…</p>
-                : visibles.length === 0 ? <p className="px-4 text-sm text-slate-500">Ningún emprendimiento coincide con los filtros.</p>
-                : visibles.map((e) => (
-                  <button key={e.id_emprendimiento} onClick={() => irA(e)}
-                    className="flex w-full items-center gap-2 border-b border-slate-200 px-4 py-2 text-left hover:bg-slate-200">
-                    {e.imagenes?.[0]
-                      ? <img src={urlArchivo(e.imagenes[0].ruta)} alt="" className="size-9 shrink-0 rounded object-cover" />
-                      : <span className="flex size-9 shrink-0 items-center justify-center rounded bg-slate-200"><ImageOff className="size-4 text-slate-400" /></span>}
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-medium text-slate-800">{e.nombre_emprendimiento}</span>
-                      <span className="block truncate text-xs text-slate-500">{e.parroquia?.nombre} · {e.parroquia?.canton?.nombre}</span>
-                    </span>
-                  </button>
-                ))}
+            <Grupo titulo={`Emprendimientos (${visibles.length})`}>
+              {emprendimientos === null ? <p className="px-2.5 text-sm text-slate-500">Cargando…</p>
+                : visibles.length === 0 ? <p className="px-2.5 text-sm text-slate-500">Ningún emprendimiento coincide con los filtros.</p>
+                : (
+                  <ul>
+                    {visibles.map((e) => (
+                      <li key={e.id_emprendimiento}>
+                        <button onClick={() => irA(e)}
+                          className="flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-left hover:bg-slate-100">
+                          {e.imagenes?.[0]
+                            ? <img src={urlArchivo(e.imagenes[0].ruta)} alt="" className="size-11 shrink-0 rounded object-cover" />
+                            : <span className="flex size-11 shrink-0 items-center justify-center rounded bg-slate-200"><ImageOff className="size-4 text-slate-400" /></span>}
+                          <span className="min-w-0">
+                            <span className="block truncate font-medium text-slate-900">{e.nombre_emprendimiento}</span>
+                            <span className="block truncate text-sm text-slate-500">{e.parroquia?.nombre} · {e.parroquia?.canton?.nombre}</span>
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
             </Grupo>
           </div>
-        </aside>
-        {menu && <div className="absolute inset-0 z-[1050] bg-black/40 lg:hidden" onClick={() => setMenu(false)} />}
+        </aside>        {menu && <div className="absolute inset-0 z-[1050] bg-slate-950/40 lg:hidden" onClick={() => setMenu(false)} />}
 
         {/* ── Mapa ───────────────────────────────────────────────────── */}
         <main className="relative min-w-0 flex-1">
@@ -209,7 +252,7 @@ export default function Geoportal() {
             <FichaEmprendimiento id={ficha} onCerrar={() => abrirFicha(null)} />
           )}
           {hayFiltros && (
-            <div className="pointer-events-none absolute bottom-6 left-1/2 z-[500] -translate-x-1/2 rounded-full bg-black/75 px-4 py-1.5 text-xs text-white">
+            <div className="pointer-events-none absolute bottom-6 left-1/2 z-[500] -translate-x-1/2 rounded-full bg-slate-900/80 px-4 py-1.5 text-sm text-white">
               {visibles.length} de {emprendimientos?.length ?? 0} emprendimientos
             </div>
           )}

@@ -14,6 +14,9 @@ const ESTADOS = {
   error: { texto: 'Con errores', color: 'rojo', icono: XCircle },
 }
 
+/** Número que ve el usuario: el renglón 1 del Excel son los títulos, así que el primer emprendimiento es el Nº 1. */
+const num = (fila) => fila - 1
+
 const soloCrudo = (filas) => filas.map(({ fila, crudo }) => ({ fila, crudo }))
 
 /** Corrige en pantalla los datos obligatorios de una fila. */
@@ -25,7 +28,7 @@ function ModalCorregir({ fila, onGuardar, onCerrar }) {
   const cambiar = (campo) => (e) => setC({ ...c, [campo]: e.target.value })
 
   return (
-    <Modal abierto titulo={`Corregir fila ${fila.fila}`} onCerrar={onCerrar} ancho="max-w-xl"
+    <Modal abierto titulo={`Corregir Nº ${num(fila.fila)}`} onCerrar={onCerrar} ancho="max-w-xl"
       pie={<>
         <Boton variante="secundario" onClick={onCerrar}>Cancelar</Boton>
         <Boton onClick={() => onGuardar(c)}>Aplicar y volver a revisar</Boton>
@@ -70,6 +73,7 @@ export default function ImportarEmprendimientos() {
   const [filas, setFilas] = useState(null)             // resultado de la validación
   const [desconocidas, setDesconocidas] = useState([])
   const [marcadas, setMarcadas] = useState(new Set())  // números de fila a importar
+  const [activas, setActivas] = useState(new Set())    // filas que se importan ya activas (visibles)
   const [corrigiendo, setCorrigiendo] = useState(null)
   const [confirmando, setConfirmando] = useState(false)
   const [resultado, setResultado] = useState(null)
@@ -92,6 +96,7 @@ export default function ImportarEmprendimientos() {
     try {
       const { data } = await subirArchivo('/admin/importacion/previsualizar', 'archivo', f)
       aplicarValidacion(data.filas)
+      setActivas(new Set(data.filas.filter((f) => f.estado !== 'error').map((f) => f.fila)))   // activas por defecto
       setDesconocidas(data.columnas_desconocidas)
       setFiltro('todas')
     } catch (e) {
@@ -113,7 +118,8 @@ export default function ImportarEmprendimientos() {
       const { data } = await api.post('/admin/importacion/validar', { filas: soloCrudo(nuevas) })
       aplicarValidacion(data.filas, antes)
       const corregida = data.filas.find((f) => f.fila === numero)
-      avisar(corregida.estado === 'error' ? `La fila ${corregida.fila} todavía tiene errores.` : `Fila ${corregida.fila} corregida.`,
+      if (corregida.estado !== 'error' && antes.conError.has(numero)) setActivas((a) => new Set(a).add(numero))
+      avisar(corregida.estado === 'error' ? `El Nº ${num(corregida.fila)} todavía tiene errores.` : `Nº ${num(corregida.fila)} corregido.`,
         corregida.estado === 'error' ? 'error' : undefined)
     } catch (e) {
       avisar(mensajeError(e), 'error')
@@ -125,7 +131,9 @@ export default function ImportarEmprendimientos() {
   const importar = async () => {
     setOcupado('importar')
     try {
-      const { data } = await api.post('/admin/importacion/importar', { filas: soloCrudo(filas.filter((f) => marcadas.has(f.fila))) })
+      const { data } = await api.post('/admin/importacion/importar', {
+        filas: soloCrudo(filas.filter((f) => marcadas.has(f.fila))).map((f) => ({ ...f, activo: activas.has(f.fila) })),
+      })
       setResultado(data)
       setFilas(null)
       setConfirmando(false)
@@ -167,6 +175,21 @@ export default function ImportarEmprendimientos() {
     seleccionables.forEach((f) => (todasMarcadas ? n.delete(f.fila) : n.add(f.fila)))
     return n
   })
+  // «Activo» solo tiene sentido en filas que se van a importar
+  const importables = visibles.filter((f) => marcadas.has(f.fila))
+  const todasActivas = importables.length > 0 && importables.every((f) => activas.has(f.fila))
+  const numActivas = [...marcadas].filter((n) => activas.has(n)).length
+  const alternarActiva = (fila) => setActivas((a) => {
+    const n = new Set(a)
+    if (n.has(fila)) n.delete(fila)
+    else n.add(fila)
+    return n
+  })
+  const alternarTodasActivas = () => setActivas((a) => {
+    const n = new Set(a)
+    importables.forEach((f) => (todasActivas ? n.delete(f.fila) : n.add(f.fila)))
+    return n
+  })
   const reiniciar = () => { setFilas(null); setArchivo(null); setResultado(null) }
 
   return (
@@ -186,13 +209,19 @@ export default function ImportarEmprendimientos() {
             <div className="flex-1">
               <h2 className="text-lg font-semibold text-slate-900">Se importaron {resultado.creados.length} emprendimientos</h2>
               <p className="text-sm text-slate-600">
-                Quedaron <b>inactivos</b>: no se ven en el geoportal hasta que los revise, complete y marque como activos.
+                {(() => {
+                  const act = resultado.creados.filter((c) => c.activo).length
+                  const inact = resultado.creados.length - act
+                  return <>{act > 0 && <><b>{act}</b> activos (ya visibles en el geoportal). </>}
+                    {inact > 0 && <><b>{inact}</b> inactivos: no se ven en el geoportal hasta que los revise y marque como activos.</>}</>
+                })()}
                 {resultado.omitidas.length > 0 && ` ${resultado.omitidas.length} fila(s) se omitieron por errores.`}
               </p>
               <ul className="mt-3 max-h-64 divide-y divide-slate-100 overflow-y-auto rounded-md border border-slate-200 text-sm">
                 {resultado.creados.map((c) => (
                   <li key={c.id_emprendimiento} className="flex items-center justify-between gap-3 px-3 py-2">
-                    <span><span className="text-slate-400">Fila {c.fila} · </span>{c.nombre}</span>
+                    <span><span className="text-slate-400">Nº {num(c.fila)} · </span>{c.nombre}
+                      {' '}<Insignia color={c.activo ? 'verde' : 'gris'}>{c.activo ? 'Activo' : 'Inactivo'}</Insignia></span>
                     <Link to={`/admin/emprendimientos/${c.id_emprendimiento}`} className="shrink-0 font-medium text-marca-700 hover:underline">
                       Completar →
                     </Link>
@@ -233,7 +262,7 @@ export default function ImportarEmprendimientos() {
             <li className="flex gap-3"><span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-marca-600 text-xs font-bold text-white">2</span>
               Suba el archivo: el sistema revisa cada fila y le muestra qué está bien y qué hay que corregir.</li>
             <li className="flex gap-3"><span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-marca-600 text-xs font-bold text-white">3</span>
-              Elija las filas y confirme. Se crean inactivos para que los revise antes de publicarlos.</li>
+              Elija las filas: entran activas (visibles en el geoportal); desmarque «Activo» en las que quiera revisar antes.</li>
           </ol>
         </Tarjeta>
       )}
@@ -265,7 +294,14 @@ export default function ImportarEmprendimientos() {
                 <tr>
                   <th className="w-10 px-3 py-2"><input type="checkbox" checked={todasMarcadas} onChange={alternarTodas}
                     disabled={!seleccionables.length} className="size-4 accent-marca-600" aria-label="Marcar todas" /></th>
-                  <th className="px-3 py-2">Fila</th>
+                  <th className="px-3 py-2 whitespace-nowrap">
+                    <label className="flex items-center gap-1.5" title="Activo = visible en el geoportal apenas se importe">
+                      <input type="checkbox" checked={todasActivas} onChange={alternarTodasActivas}
+                        disabled={!importables.length} className="size-4 accent-emerald-600" aria-label="Activar todas" />
+                      Activo
+                    </label>
+                  </th>
+                  <th className="px-3 py-2">Nº</th>
                   <th className="px-3 py-2">Estado</th>
                   <th className="px-3 py-2">Emprendimiento</th>
                   <th className="px-3 py-2">Ubicación</th>
@@ -282,9 +318,13 @@ export default function ImportarEmprendimientos() {
                     <tr key={f.fila} className={`align-top ${f.estado === 'error' ? 'bg-red-50/40' : ''}`}>
                       <td className="px-3 py-3">
                         <input type="checkbox" checked={marcadas.has(f.fila)} disabled={f.estado === 'error'}
-                          onChange={() => alternar(f.fila)} className="size-4 accent-marca-600" aria-label={`Importar fila ${f.fila}`} />
+                          onChange={() => alternar(f.fila)} className="size-4 accent-marca-600" aria-label={`Importar Nº ${num(f.fila)}`} />
                       </td>
-                      <td className="px-3 py-3 text-slate-500">{f.fila}</td>
+                      <td className="px-3 py-3">
+                        <input type="checkbox" checked={marcadas.has(f.fila) && activas.has(f.fila)} disabled={!marcadas.has(f.fila)}
+                          onChange={() => alternarActiva(f.fila)} className="size-4 accent-emerald-600" aria-label={`Nº ${num(f.fila)} activo`} />
+                      </td>
+                      <td className="px-3 py-3 text-slate-500">{num(f.fila)}</td>
                       <td className="px-3 py-3"><Insignia color={e.color}>{e.texto}</Insignia></td>
                       <td className="px-3 py-3">
                         <p className="font-medium text-slate-800">{f.crudo.nombre || <span className="text-red-600 italic">Sin nombre</span>}</p>
@@ -310,7 +350,7 @@ export default function ImportarEmprendimientos() {
                     </tr>
                   )
                 })}
-                {visibles.length === 0 && <tr><td colSpan={8} className="px-3 py-8 text-center text-slate-500">No hay filas con este estado.</td></tr>}
+                {visibles.length === 0 && <tr><td colSpan={9} className="px-3 py-8 text-center text-slate-500">No hay filas con este estado.</td></tr>}
               </tbody>
             </table>
           </div>
@@ -318,7 +358,7 @@ export default function ImportarEmprendimientos() {
           {/* Barra fija de acciones */}
           <div className="sticky bottom-0 -mx-4 mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white/90 px-4 py-3 backdrop-blur sm:-mx-6 lg:-mx-8 lg:px-8">
             <p className="text-sm text-slate-600">
-              <b>{marcadas.size}</b> de {filas.length} filas seleccionadas
+              <b>{marcadas.size}</b> de {filas.length} filas seleccionadas · <b>{numActivas}</b> activas
               {conteo.error > 0 && <span className="text-red-600"> · {conteo.error} con errores no se pueden importar (corríjalas con el lápiz o en el Excel)</span>}
             </p>
             <div className="flex gap-2">
@@ -340,7 +380,11 @@ export default function ImportarEmprendimientos() {
         </>}>
         <p className="text-sm text-slate-600">
           Se crearán <b>{marcadas.size} emprendimientos</b> con su ubicación, productos y propietario.
-          Quedarán <b>inactivos</b> (no visibles en el geoportal) hasta que usted los revise y active.
+          {numActivas === marcadas.size
+            ? <> Todos quedarán <b>activos</b> (visibles en el geoportal).</>
+            : numActivas > 0
+              ? <> <b>{numActivas}</b> quedarán <b>activos</b> (visibles en el geoportal) y <b>{marcadas.size - numActivas}</b> inactivos hasta que los revise y active.</>
+              : <> Quedarán <b>inactivos</b> (no visibles en el geoportal) hasta que usted los revise y active.</>}
         </p>
       </Modal>
     </>

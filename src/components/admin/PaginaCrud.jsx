@@ -134,10 +134,10 @@ export default function PaginaCrud({
                     ))}
                     <td className="px-4 py-2 text-right whitespace-nowrap">
                       {accionesFila?.(f)}
-                      <button onClick={() => abrir(f)} title="Editar"
-                        className="rounded p-1.5 text-slate-500 hover:bg-marca-50 hover:text-marca-700"><Pencil className="size-4" /></button>
-                      <button onClick={() => setEliminando(f)} title="Eliminar"
-                        className="rounded p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600"><Trash2 className="size-4" /></button>
+                      <button onClick={() => abrir(f)} title="Editar" aria-label={`Editar ${etiqueta(f)}`}
+                        className="inline-grid size-9 place-items-center rounded-md text-slate-500 transition-colors hover:bg-ueb-50 hover:text-ueb-900"><Pencil className="size-4" /></button>
+                      <button onClick={() => setEliminando(f)} title="Eliminar" aria-label={`Eliminar ${etiqueta(f)}`}
+                        className="inline-grid size-9 place-items-center rounded-md text-slate-500 transition-colors hover:bg-red-50 hover:text-red-700"><Trash2 className="size-4" /></button>
                     </td>
                   </tr>
                 ))}

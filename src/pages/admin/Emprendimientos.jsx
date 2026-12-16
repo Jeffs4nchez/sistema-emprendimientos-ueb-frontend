@@ -1,7 +1,7 @@
 import { FileSpreadsheet, MapPin, Pencil, Plus, Search, Store, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import api, { mensajeError } from '../../api/axios'
+import api, { mensajeError, urlArchivo } from '../../api/axios'
 import { Boton, Cargando, Confirmar, EncabezadoPagina, Entrada, Insignia, Selector, Vacio } from '../../components/ui'
 import { useAvisos } from '../../context/Avisos'
 import useCatalogo from '../../hooks/useCatalogo'
@@ -93,33 +93,45 @@ export default function Emprendimientos() {
                 {filas.map((e) => (
                   <tr key={e.id_emprendimiento} className="hover:bg-slate-50">
                     <td className="px-4 py-3">
-                      <Link to={`/admin/emprendimientos/${e.id_emprendimiento}`} className="font-medium text-marca-700 hover:underline">
-                        {e.nombre_emprendimiento}
-                      </Link>
-                      {e.productos?.length > 0 && (
-                        <p className="max-w-xs truncate text-xs text-slate-500">{e.productos.map((p) => p.nombre).join(', ')}</p>
-                      )}
+                      <div className="flex items-center gap-3">
+                        {(() => {
+                          const foto = e.imagenes?.find((i) => !i.id_producto) ?? e.imagenes?.[0]
+                          return foto
+                            ? <img src={urlArchivo(foto.ruta)} alt="" loading="lazy" className="size-11 shrink-0 rounded-lg object-cover ring-1 ring-slate-200" />
+                            : <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-400"><Store className="size-5" strokeWidth={1.6} /></span>
+                        })()}
+                        <div className="min-w-0">
+                          <Link to={`/admin/emprendimientos/${e.id_emprendimiento}`} className="font-medium text-slate-900 hover:text-ueb-700 hover:underline">
+                            {e.nombre_emprendimiento}
+                          </Link>
+                          {e.productos?.length > 0 && (
+                            <p className="max-w-xs truncate text-xs text-slate-500 first-letter:uppercase">{e.productos.map((p) => p.nombre).join(', ')}</p>
+                          )}
+                        </div>
+                      </div>
                     </td>
                     <td className="px-4 py-3">
                       <p>{e.parroquia?.nombre}</p>
                       <p className="flex items-center gap-1 text-xs text-slate-500">
                         {e.parroquia?.canton?.nombre}
                         {e.ubicaciones?.length > 0
-                          ? <span className="inline-flex items-center gap-0.5 text-emerald-600"><MapPin className="size-3" />{e.ubicaciones.length}</span>
-                          : <span className="text-amber-600">· sin punto</span>}
+                          ? <span className="inline-flex items-center gap-0.5 text-emerald-700" title="Puntos en el mapa"><MapPin className="size-3" />{e.ubicaciones.length}</span>
+                          : <span className="font-medium text-amber-700">· sin punto en el mapa</span>}
                       </p>
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs" title={e.actividad?.nombre}>{e.actividad?.codigo_ciiu ?? '—'}</td>
+                    <td className="px-4 py-3" title={e.actividad?.nombre}>
+                      {e.actividad ? <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-700">{e.actividad.codigo_ciiu}</span> : <span className="text-slate-400">—</span>}
+                    </td>
                     <td className="px-4 py-3">{e.forma_organizacion ?? '—'}</td>
                     <td className="px-4 py-3">{e.propietario ? `${e.propietario.nombres} ${e.propietario.apellidos}` : '—'}</td>
                     <td className="px-4 py-3">
                       {e.estado ? <Insignia color="verde">Activo</Insignia> : <Insignia>Inactivo</Insignia>}
                     </td>
                     <td className="px-4 py-2 text-right whitespace-nowrap">
-                      <Link to={`/admin/emprendimientos/${e.id_emprendimiento}`} title="Editar"
-                        className="inline-block rounded p-1.5 text-slate-500 hover:bg-marca-50 hover:text-marca-700"><Pencil className="size-4" /></Link>
-                      <button onClick={() => setEliminando(e)} title="Eliminar"
-                        className="rounded p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600"><Trash2 className="size-4" /></button>
+                      <Link to={`/admin/emprendimientos/${e.id_emprendimiento}`} title="Editar" aria-label={`Editar ${e.nombre_emprendimiento}`}
+                        className="inline-grid size-9 place-items-center rounded-md text-slate-500 transition-colors hover:bg-ueb-50 hover:text-ueb-900"><Pencil className="size-4" /></Link>
+                      <button onClick={() => setEliminando(e)} title="Eliminar" aria-label={`Eliminar ${e.nombre_emprendimiento}`}
+                        className="inline-grid size-9 place-items-center rounded-md text-slate-500 transition-colors hover:bg-red-50 hover:text-red-700"><Trash2 className="size-4" /></button>
                     </td>
                   </tr>
                 ))}

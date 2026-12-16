@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef } from 'react'
 import { MapContainer, Marker, Popup, useMap } from 'react-leaflet'
 import CapasBase, { CENTRO_BOLIVAR } from '../mapa/CapasBase'
 import Carrusel from './Carrusel'
-import { camposPunto } from './camposPunto'
+import { Navigation } from 'lucide-react'
+import { camposPunto, urlComoLlegar } from './camposPunto'
 
 function PopupPunto({ e, u, onVerFicha }) {
   return (
@@ -17,10 +18,16 @@ function PopupPunto({ e, u, onVerFicha }) {
           </div>
         ))}
       </dl>
-      <button onClick={() => onVerFicha(e.id_emprendimiento)}
-        className="mt-3 w-full rounded-md bg-ueb-900 py-1.5 text-xs font-semibold text-white hover:bg-ueb-700">
-        Ver ficha y anuncios
-      </button>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <button onClick={() => onVerFicha(e.id_emprendimiento)}
+          className="rounded-md bg-ueb-900 px-2 py-2 text-xs font-semibold text-white hover:bg-ueb-700">
+          Ver ficha
+        </button>
+        <a href={urlComoLlegar(u)} target="_blank" rel="noopener noreferrer"
+          className="inline-flex items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-2 py-2 text-xs font-semibold !text-ueb-900 hover:border-slate-400">
+          <Navigation className="size-3.5" aria-hidden="true" /> Cómo llegar
+        </a>
+      </div>
     </div>
   )
 }

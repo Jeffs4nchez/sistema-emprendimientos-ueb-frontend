@@ -14,3 +14,7 @@ export function camposPunto(e, ubicacion) {
     ['Canal de comercialización', e.canal_comercializacion],
   ]
 }
+
+/** Enlace de Google Maps con la ruta hasta el punto (abre la app de mapas en el celular). */
+export const urlComoLlegar = (u) =>
+  u ? `https://www.google.com/maps/dir/?api=1&destination=${Number(u.latitud)},${Number(u.longitud)}` : null

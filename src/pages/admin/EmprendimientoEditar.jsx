@@ -58,7 +58,7 @@ export default function EmprendimientoEditar() {
         <ArrowLeft className="size-4" /> Emprendimientos
       </Link>
       <div className="mb-5 flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold text-slate-900">
+        <h1 className="font-serif text-3xl font-semibold tracking-tight text-slate-900">
           {esNuevo ? 'Nuevo emprendimiento' : emp.nombre_emprendimiento}
         </h1>
         {!esNuevo && (emp.estado ? <Insignia color="verde">Activo</Insignia> : <Insignia>Inactivo</Insignia>)}
