@@ -93,15 +93,16 @@ function BotonSubir() {
   )
 }
 
-/** Integrante del equipo: rol, nombre y, en líneas aparte, «Facultad:», «Carrera:» o «Institución:». Sin caja: una línea arriba separa a cada uno. */
+/** Integrante del equipo: rol, nombre, profesión (sin etiqueta) y, en líneas aparte, «Carrera:» o «Institución:». La facultad va arriba, una sola vez. */
 function TarjetaIntegrante({ persona: p, n = 0 }) {
-  const datos = [['Facultad', p.facultad], ['Carrera', p.carrera], ['Institución', p.institucion]].filter(([, v]) => v)
+  const datos = [['Carrera', p.carrera], ['Institución', p.institucion]].filter(([, v]) => v)
   return (
     <article style={{ '--i': n % 3 }}
       className={`revelar border-t-2 pt-5 ${p.destacado ? 'border-arcilla-600' : 'border-slate-200'}`}>
       <p className={`text-sm font-semibold ${p.destacado ? 'text-arcilla-700' : 'text-slate-500'}`}>{p.rol}</p>
       <h3 className="mt-1 font-serif text-xl leading-snug font-semibold text-slate-900">{p.nombre}</h3>
-      <dl className="mt-2 space-y-1 text-[15px] leading-relaxed text-slate-600">
+      {p.profesion && <p className="mt-1.5 text-[15px] leading-relaxed text-slate-700">{p.profesion}</p>}
+      <dl className="mt-1 space-y-1 text-[15px] leading-relaxed text-slate-600">
         {datos.map(([k, v]) => (
           <div key={k}>
             <dt className="inline font-semibold text-slate-700">{k}: </dt>
@@ -302,7 +303,7 @@ export default function Inicio() {
         <div>
           <p className="text-sm font-semibold text-arcilla-700">{SITIO.institucion}</p>
           <Titulo className="mt-3">Conócenos</Titulo>
-          <p className="mt-6 text-lg leading-relaxed text-slate-600">{SITIO.conocenos}</p>
+          <p className="mt-6 text-justify text-lg leading-relaxed text-slate-600">{SITIO.conocenos}</p>
           <Link to="/geoportal"
             className="mt-10 inline-flex items-center gap-2 rounded bg-ueb-900 px-6 py-3.5 font-semibold text-white transition hover:bg-ueb-700">
             Explorar el geoportal <ArrowRight className="size-5" />
@@ -324,6 +325,9 @@ export default function Inicio() {
       <section id="equipo" className="scroll-mt-20 bg-slate-100 py-24">
         <div className="mx-auto max-w-7xl px-4">
           <Titulo>Integrantes del proyecto</Titulo>
+          <p className="mt-4 max-w-3xl text-lg leading-relaxed text-slate-600">
+            Facultad de Ciencias Administrativas, Gestión Empresarial e Informática · Universidad Estatal de Bolívar
+          </p>
           <div className="mt-12 grid grid-cols-1 gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
             {(sitio.integrantes ?? []).map((p, i) => (
               <TarjetaIntegrante key={`${p.rol}-${p.nombre}`} persona={p} n={i} />

@@ -6,7 +6,7 @@ import api, { erroresValidacion, mensajeError } from '../../api/axios'
 import { useAvisos } from '../../context/Avisos'
 import { Boton, Campo, Casilla, Confirmar, Entrada, Modal, Tarjeta, Vacio } from '../ui'
 
-const VACIO = { rol: '', nombre: '', facultad: '', carrera: '', institucion: '', destacado: false }
+const VACIO = { rol: '', nombre: '', profesion: '', facultad: '', carrera: '', institucion: '', destacado: false }
 const FACULTAD_UEB = 'Ciencias Administrativas, Gestión Empresarial e Informática'
 
 export default function EditorIntegrantes({ integrantes, onGuardado }) {
@@ -74,7 +74,7 @@ export default function EditorIntegrantes({ integrantes, onGuardado }) {
                 </p>
                 <p className="font-medium text-slate-900">{p.nombre}</p>
                 <p className="text-sm text-slate-500">
-                  {[p.facultad && `Facultad: ${p.facultad}`, p.carrera && `Carrera: ${p.carrera}`, p.institucion && `Institución: ${p.institucion}`]
+                  {[p.profesion, p.carrera && `Carrera: ${p.carrera}`, p.institucion && `Institución: ${p.institucion}`]
                     .filter(Boolean).join(' · ')}
                 </p>
               </div>
@@ -103,8 +103,8 @@ export default function EditorIntegrantes({ integrantes, onGuardado }) {
             <Campo etiqueta="Nombre completo" requerido error={errores.nombre}>
               <Entrada value={editando.datos.nombre} onChange={cambiar('nombre')} error={errores.nombre} maxLength={150} />
             </Campo>
-            <Campo etiqueta="Facultad" ayuda="Se muestra como «Facultad: …». Déjelo vacío si es externo.">
-              <Entrada value={editando.datos.facultad ?? ''} onChange={cambiar('facultad')} maxLength={200} />
+            <Campo etiqueta="Profesión (título)" ayuda="Se muestra tal cual, sin etiqueta. Ej.: Mgtr. en Gestión de Proyectos Socioproductivos · Ing. de Software. La facultad ya sale arriba para todos.">
+              <Entrada value={editando.datos.profesion ?? ''} onChange={cambiar('profesion')} maxLength={200} />
             </Campo>
             <Campo etiqueta="Carrera" ayuda="Ej.: Software · Administración de Empresas - En línea">
               <Entrada value={editando.datos.carrera ?? ''} onChange={cambiar('carrera')} maxLength={200} />
