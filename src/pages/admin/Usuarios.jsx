@@ -1,6 +1,6 @@
 // Panel → Usuarios: crear, editar, desactivar y borrar a las personas que entran al panel.
 // Todos son administradores. No se puede desactivar ni borrar el propio usuario, y siempre queda uno activo.
-import { Pencil, Plus, Trash2, UserRound } from 'lucide-react'
+import { Pencil, Plus, ShieldCheck, Trash2, UserRound } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import api, { erroresValidacion, mensajeError } from '../../api/axios'
 import { Boton, Campo, Cargando, Casilla, Confirmar, EncabezadoPagina, Entrada, Insignia, Modal, Tarjeta, Vacio } from '../../components/ui'
@@ -26,7 +26,7 @@ export default function Usuarios() {
 
   const abrir = (u) => {
     setErrores({})
-    setEditando(u ? { id: u.id, datos: { ...VACIO, name: u.name, email: u.email, activo: u.activo } } : { id: null, datos: { ...VACIO } })
+    setEditando(u ? { id: u.id, principal: u.principal, datos: { ...VACIO, name: u.name, email: u.email, activo: u.activo } } : { id: null, datos: { ...VACIO } })
   }
 
   const cambiar = (campo) => (e) => setEditando((ed) => ({
@@ -95,6 +95,7 @@ export default function Usuarios() {
                   <tr key={u.id} className={u.activo ? '' : 'text-slate-500'}>
                     <td className="px-5 py-3 font-medium text-slate-900">
                       {u.name} {esYo(u) && <span className="ml-1 text-xs font-normal text-slate-500">(usted)</span>}
+                      {u.principal && <span className="ml-2 inline-flex items-center gap-1 rounded bg-arcilla-50 px-1.5 py-0.5 text-xs font-medium text-arcilla-700 ring-1 ring-arcilla-600/20 ring-inset"><ShieldCheck className="size-3.5" aria-hidden="true" />Principal</span>}
                     </td>
                     <td className="px-5 py-3">{u.email}</td>
                     <td className="px-5 py-3">
@@ -104,9 +105,9 @@ export default function Usuarios() {
                     <td className="px-5 py-3">
                       <div className="flex justify-end gap-1">
                         <Boton variante="fantasma" icono={Pencil} onClick={() => abrir(u)} aria-label={`Editar a ${u.name}`} title="Editar" />
-                        <Boton variante="fantasma" icono={Trash2} className="text-red-600 hover:bg-red-50" disabled={esYo(u)}
+                        <Boton variante="fantasma" icono={Trash2} className="text-red-600 hover:bg-red-50 disabled:text-slate-300 disabled:hover:bg-transparent" disabled={esYo(u) || u.principal}
                           onClick={() => setBorrar(u)} aria-label={`Borrar a ${u.name}`}
-                          title={esYo(u) ? 'No puede borrar su propio usuario' : 'Borrar'} />
+                          title={u.principal ? 'El usuario principal no se puede borrar' : esYo(u) ? 'No puede borrar su propio usuario' : 'Borrar'} />
                       </div>
                     </td>
                   </tr>
@@ -140,9 +141,11 @@ export default function Usuarios() {
             </Campo>
             <div>
               <Casilla etiqueta="Activo (puede entrar al panel)" checked={editando.datos.activo} onChange={cambiar('activo')}
-                disabled={editando.id === yo?.id} />
+                disabled={editando.id === yo?.id || editando.principal} />
               {err('activo') && <p className="mt-1 text-sm text-red-600">{err('activo')}</p>}
-              {editando.id === yo?.id && <p className="mt-1 text-xs text-slate-500">No puede desactivar su propio usuario.</p>}
+              {editando.principal
+                ? <p className="mt-1 text-xs text-slate-500">El usuario principal no se puede desactivar ni borrar.</p>
+                : editando.id === yo?.id && <p className="mt-1 text-xs text-slate-500">No puede desactivar su propio usuario.</p>}
             </div>
             <button type="submit" hidden />
           </form>
