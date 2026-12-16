@@ -67,12 +67,17 @@ export default function Usuarios() {
   }
 
   const esYo = (u) => u.id === yo?.id
+  // El principal edita a todos y borra a todos (menos a sí mismo); los demás solo se editan a sí mismos.
+  const puedeEditar = (u) => Boolean(yo?.principal) || esYo(u)
+  const puedeBorrar = (u) => Boolean(yo?.principal) && !esYo(u) && !u.principal
   const err = (k) => errores[k]
 
   return (
     <>
       <EncabezadoPagina titulo="Usuarios"
-        descripcion="Personas que pueden entrar al panel de administración. Todos tienen los mismos permisos."
+        descripcion={yo?.principal
+          ? 'Personas que pueden entrar al panel. Como administrador principal, usted puede editar y borrar a todos.'
+          : 'Personas que pueden entrar al panel. Usted puede crear usuarios y editar sus propios datos; editar o borrar a otros lo hace el administrador principal.'}
         acciones={<Boton icono={Plus} onClick={() => abrir(null)}>Nuevo usuario</Boton>} />
 
       <Tarjeta titulo={usuarios ? `Usuarios (${usuarios.length})` : 'Usuarios'}>
@@ -105,11 +110,13 @@ export default function Usuarios() {
                     <td className="px-5 py-3">
                       <div className="flex justify-end gap-1">
                         <Boton variante="fantasma" icono={Pencil} onClick={() => abrir(u)} aria-label={`Editar a ${u.name}`}
-                          className="disabled:text-slate-300 disabled:hover:bg-transparent" disabled={u.principal}
-                          title={u.principal ? 'El usuario principal no se puede editar' : 'Editar'} />
-                        <Boton variante="fantasma" icono={Trash2} className="text-red-600 hover:bg-red-50 disabled:text-slate-300 disabled:hover:bg-transparent" disabled={esYo(u) || u.principal}
+                          className="disabled:text-slate-300 disabled:hover:bg-transparent" disabled={!puedeEditar(u)}
+                          title={puedeEditar(u) ? 'Editar' : 'Solo el administrador principal puede editar a otros usuarios'} />
+                        <Boton variante="fantasma" icono={Trash2} className="text-red-600 hover:bg-red-50 disabled:text-slate-300 disabled:hover:bg-transparent" disabled={!puedeBorrar(u)}
                           onClick={() => setBorrar(u)} aria-label={`Borrar a ${u.name}`}
-                          title={u.principal ? 'El usuario principal no se puede borrar' : esYo(u) ? 'No puede borrar su propio usuario' : 'Borrar'} />
+                          title={puedeBorrar(u) ? 'Borrar'
+                            : !yo?.principal ? 'Solo el administrador principal puede borrar usuarios'
+                            : u.principal ? 'El usuario principal no se puede borrar' : 'No puede borrar su propio usuario'} />
                       </div>
                     </td>
                   </tr>
