@@ -1,9 +1,10 @@
 import {
-  BarChart3, ChevronRight, DatabaseBackup, ExternalLink, Factory, Globe, LayoutDashboard, LogOut, Map, MapPinned, Menu, Package, Store, Tags, Users, X,
+  BarChart3, ChevronRight, DatabaseBackup, ExternalLink, Factory, Globe, KeyRound, LayoutDashboard, LogOut, Map, MapPinned, Menu, Package, Store, Tags, UserCog, Users, X,
 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
+import CambiarClave from './CambiarClave'
 
 const MENU = [
   { seccion: 'Principal' },
@@ -19,6 +20,7 @@ const MENU = [
   { a: '/admin/productos', texto: 'Productos', icono: Package },
   { a: '/admin/categorias', texto: 'Categorías de producto', icono: Tags },
   { seccion: 'Sistema' },
+  { a: '/admin/usuarios', texto: 'Usuarios', icono: UserCog },
   { a: '/admin/respaldos', texto: 'Respaldos', icono: DatabaseBackup },
 ]
 
@@ -41,6 +43,7 @@ export default function AdminLayout() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const [abierto, setAbierto] = useState(false)
+  const [clave, setClave] = useState(false)
   const actual = dondeEstoy(ubicacion.pathname)
   const subpagina = actual && ubicacion.pathname !== actual.a
 
@@ -133,6 +136,11 @@ export default function AdminLayout() {
               </span>
             </div>
             <span className="mx-1 hidden h-6 w-px bg-slate-200 sm:block" />
+            <button onClick={() => setClave(true)} title="Cambiar mi contraseña"
+              className="inline-flex items-center gap-2 rounded-md px-2.5 py-2 text-sm text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900">
+              <KeyRound className="size-4" /> <span className="hidden lg:inline">Contraseña</span>
+              <span className="sr-only lg:hidden">Cambiar mi contraseña</span>
+            </button>
             <button onClick={salir}
               className="inline-flex items-center gap-2 rounded-md px-2.5 py-2 text-sm text-slate-600 transition-colors hover:bg-red-50 hover:text-red-700">
               <LogOut className="size-4" /> <span className="hidden sm:inline">Salir</span>
@@ -140,6 +148,8 @@ export default function AdminLayout() {
             </button>
           </div>
         </header>
+
+        <CambiarClave abierto={clave} onCerrar={() => setClave(false)} />
 
         <main className="flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           <div key={ubicacion.pathname} className="pantalla-entrar mx-auto max-w-[1400px]"><Outlet /></div>

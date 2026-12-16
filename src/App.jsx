@@ -14,6 +14,7 @@ import Propietarios from './pages/admin/Propietarios'
 import Reportes from './pages/admin/Reportes'
 import SitioPublico from './pages/admin/SitioPublico'
 import Respaldos from './pages/admin/Respaldos'
+import Usuarios from './pages/admin/Usuarios'
 import Geoportal from './pages/public/Geoportal'
 import Inicio from './pages/public/Inicio'
 
@@ -40,6 +41,7 @@ export default function App() {
               <Route path="reportes" element={<Reportes />} />
               <Route path="sitio" element={<SitioPublico />} />
               <Route path="respaldos" element={<Respaldos />} />
+              <Route path="usuarios" element={<Usuarios />} />
               <Route path="cantones" element={<Cantones />} />
               <Route path="parroquias" element={<Parroquias />} />
               <Route path="tipos-negocio" element={<TiposNegocio />} />
