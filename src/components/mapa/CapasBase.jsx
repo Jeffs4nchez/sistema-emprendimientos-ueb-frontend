@@ -1,21 +1,26 @@
 import L from 'leaflet'
 import { Layers } from 'lucide-react'
-import iconoRetina from 'leaflet/dist/images/marker-icon-2x.png'
-import icono from 'leaflet/dist/images/marker-icon.png'
 import sombra from 'leaflet/dist/images/marker-shadow.png'
 import { useEffect, useRef, useState } from 'react'
 import { LayerGroup, TileLayer } from 'react-leaflet'
 
-// Iconos de Leaflet servidos por Vite (sin depender de un CDN)
+// Pin ROJO para los emprendimientos en todos los mapas (mismo tamaño que el pin de Leaflet).
+const PIN_ROJO = 'data:image/svg+xml,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="50" height="82" viewBox="0 0 25 41">'
+  + '<path d="M12.5 .8C6 .8.8 6 .8 12.4c0 8.8 11.7 27.6 11.7 27.6s11.7-18.8 11.7-27.6C24.2 6 19 .8 12.5.8z" fill="#dc2626" stroke="#991b1b" stroke-width="1.2"/>'
+  + '<circle cx="12.5" cy="12.4" r="4.6" fill="#fff"/></svg>')
 delete L.Icon.Default.prototype._getIconUrl
-L.Icon.Default.mergeOptions({ iconRetinaUrl: iconoRetina, iconUrl: icono, shadowUrl: sombra })
+L.Icon.Default.mergeOptions({ iconRetinaUrl: PIN_ROJO, iconUrl: PIN_ROJO, shadowUrl: sombra })
+
+// Crédito de la esquina del mapa: «GeoEmprende · UEB» en lugar de «Leaflet» (el crédito de OpenStreetMap/Esri es obligatorio y se mantiene).
+L.Control.Attribution.prototype.options.prefix = 'GeoEmprende · UEB'
 
 export const CENTRO_BOLIVAR = [-1.55, -79.05]
 
 /** Marcador circular de color, para distinguir el punto que se está editando. */
 export const iconoResaltado = L.divIcon({
   className: '',
-  html: '<div style="width:22px;height:22px;border-radius:50%;background:#dc2626;border:3px solid #fff;box-shadow:0 0 0 2px #dc2626,0 2px 6px rgba(0,0,0,.4)"></div>',
+  html: '<div style="width:22px;height:22px;border-radius:50%;background:#1d4ed8;border:3px solid #fff;box-shadow:0 0 0 2px #1d4ed8,0 2px 6px rgba(0,0,0,.4)"></div>',
   iconSize: [22, 22],
   iconAnchor: [11, 11],
 })
